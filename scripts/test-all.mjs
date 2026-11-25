@@ -12,6 +12,7 @@
  *
  * Phases:
  *   1  default settings: every test that needs nothing set up
+ *   1b test:store-bar, alone (it changes the visitor's country, and the dev server has one session for every browser)
  *   2  settings on (quick buy, the portrait image format, the Sale badge off, social links, newsletter note), the announcement bar's section settings and hreflang alternates set:
  *      test:quick-buy, test:image-ratio (portrait), test:sale-badge (off), test:announcement, test:social-links, test:newsletter-consent, test:hreflang
  *   3  the newsletter checkbox on: test:newsletter-consent in checkbox mode
@@ -50,8 +51,11 @@ const wanted = (t) => !only?.length || only.includes(t.name);
 /* The slowest tests first, so they overlap with the rest instead of being the tail (seconds from a full run on 2026-11-17). */
 const SLOW = ['media', 'video-muted', 'zoom', 'view', 'unit-price', 'popovers', 'favorites', 'search-recent', 'cart-drawer', 'details', 'facets'];
 const weight = (t) => (SLOW.includes(t.name) ? SLOW.length - SLOW.indexOf(t.name) : 0);
-const phase1 = all.filter((t) => !PHASE_2.includes(t.name) && wanted(t)).sort((a, b) => weight(b) - weight(a));
+/* The store bar test switches the visitor's country, and the dev server has one storefront session for every browser: it runs alone, right after phase 1. */
+const SOLO = ['store-bar'];
+const phase1 = all.filter((t) => !PHASE_2.includes(t.name) && !SOLO.includes(t.name) && wanted(t)).sort((a, b) => weight(b) - weight(a));
 const phase2 = all.filter((t) => PHASE_2.includes(t.name) && wanted(t));
+const phase1b = all.filter((t) => SOLO.includes(t.name) && wanted(t));
 phase2.push(...all.filter((t) => t.name === 'image-ratio' && wanted(t)).map((t) => ({ ...t, label: 'image-ratio (portrait)', env: { SINGI_RATIO: 'portrait' } })));
 phase2.push(...all.filter((t) => t.name === 'sale-badge' && wanted(t)).map((t) => ({ ...t, label: 'sale-badge (no entry)', env: { SINGI_SALE: 'none' } })));
 /* The cookie dialog is on only for its own run: with a consent region covering this machine the real API asks, and the modal would block every other test. */
@@ -128,6 +132,10 @@ if (!noSetup) {
 }
 console.log(`Phase 1: ${phase1.length} tests, ${jobs} at a time`);
 results.push(...(await pool(phase1)));
+if (phase1b.length) {
+  console.log('\nPhase 1b: alone, because it changes the visitor\'s country for every browser');
+  results.push(...(await pool(phase1b)));
+}
 
 if (!noSetup && phase2.length) {
   const id = await themeId();

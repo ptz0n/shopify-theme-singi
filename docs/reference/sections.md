@@ -310,8 +310,29 @@ dynamic checkout buttons when it renders here. Decision record: docs/decisions/0
 
 _No settings._
 
+## store-bar
+
+File: `sections/store-bar.liquid` · Editor name: **Store bar** · template-bound
+
+The store bar: one line above the header that suggests another store of the same business to a visitor whose
+country (localization.country, resolved by Shopify) belongs to that store. No location lookup of our own and no
+redirect (decisions 031 and 048). Server-rendered, so it needs no JavaScript to show or to link; the close button
+reuses the announcement bar's element and its dismissed list (decision 027).
+
+The stores are the entries of the metaobject singi_store (Content > Metaobjects > Store, one entry per store, this
+one included; npm run stores -- define creates the definition). The first entry that serves the visitor's country
+decides: if it is this store, nothing shows; if it is another store and has a message, the bar shows that message as
+a link to that store's address. No entry, no message or a visitor whose country this store serves: no bar, so a new
+store shows nothing. The theme ships no copy: the message is written by the merchant, per store.
+
+Only one bar at a time: while an announcement is showing, this bar waits (the announcement bar's own style rule
+hides it), and when the announcement is dismissed this one takes its place. A dismissed suggestion stays hidden for
+that visitor until its message or address changes.
+
+_No settings._
+
 ## Section groups
 
 - `sections/footer-group.json`: Footer (`footer`)
-- `sections/header-group.json`: Header (`announcement-bar`, `header`, `cart-drawer`)
+- `sections/header-group.json`: Header (`announcement-bar`, `store-bar`, `header`, `cart-drawer`)
 

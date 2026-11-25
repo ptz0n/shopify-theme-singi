@@ -67,6 +67,12 @@ const read = () => {
     closeSize: close && { w: Math.round(box(close).width), h: Math.round(box(close).height) },
     closeRight: close ? Math.round(box(close).right) : null,
     closeLeft: close ? Math.round(box(close).left) : null,
+    /* the Close icon sits straight above the header's last icon (the cart), at the inline end */
+    iconOffset: (() => {
+      const icon = close?.querySelector('svg');
+      const cart = [...document.querySelectorAll('.header__actions .icon-button')].at(-1)?.querySelector('svg');
+      return icon && cart ? Math.round((box(icon).left + box(icon).right) / 2 - (box(cart).left + box(cart).right) / 2) : null;
+    })(),
     vw: innerWidth,
     overflow: document.documentElement.scrollWidth - innerWidth,
     dismissed: document.documentElement.dataset.dismissed,
@@ -91,6 +97,17 @@ try {
     ok(s.contrast >= 7, `the message text on the bar has a contrast ratio of ${s.contrast}:1`);
     ok(s.closeSize && s.closeSize.w >= 44 && s.closeSize.h >= 44, `the Close button is ${JSON.stringify(s.closeSize)}`);
     ok(Boolean(s.id) && /^[0-9a-f]{8}$/.test(s.id), `the id is an 8 character hash (${s.id})`);
+    /* The bar inverts the page colors: the Close hover is a tint of the icon's own color, never the page's surface color (which hid the icon on the bar) */
+    await page.hover('[data-dismiss]');
+    await sleep(250);
+    const hover = await page.evaluate(() => {
+      const button = document.querySelector('[data-dismiss]');
+      const style = getComputedStyle(button);
+      return { icon: style.color, background: style.backgroundColor, bar: getComputedStyle(button.closest('.announcement')).color };
+    });
+    const alpha = Number(/\/\s*([\d.]+)\)/.exec(hover.background)?.[1] ?? 1);
+    ok(hover.icon === hover.bar && alpha > 0 && alpha < 0.5, `hovering Close keeps the icon's color and tints the background with it (icon ${hover.icon}, background ${hover.background})`);
+    await page.mouse.move(0, 0);
     await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
     await sleep(300);
     s = await page.evaluate(read);
@@ -141,6 +158,7 @@ try {
     ok(s.shown && s.overflow <= 0, `${label}: shown, sideways overflow ${s.overflow}`);
     if (dir === 'rtl') ok(s.closeLeft < s.vw / 2, `${label}: the Close button is at the inline end, the left (${s.closeLeft})`);
     else ok(s.closeRight > s.vw / 2, `${label}: the Close button is at the right (${s.closeRight})`);
+    ok(s.iconOffset === null || Math.abs(s.iconOffset) <= 1, `${label}: the Close icon lines up with the cart icon below it (${s.iconOffset}px apart)`);
     console.log(`  ${label}`);
     await fresh.close();
   }

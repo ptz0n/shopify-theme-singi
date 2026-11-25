@@ -34,6 +34,8 @@
 
   {% style %}
     html[data-dismissed~='{{ bar_id }}'] .announcement { display: none; }
+    /* One bar at a time: the store bar waits while this message is showing (decision 048). */
+    html:not([data-dismissed~='{{ bar_id }}']) .store-bar { display: none; }
   {% endstyle %}
 
   {%- if section.settings.dismissible -%}
@@ -49,7 +51,10 @@
   .announcement__inner { position: relative; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding-block: 0.25rem; }
   .announcement__text { margin: 0; padding-inline: 2.75rem; font-size: 0.875rem; text-align: center; text-wrap: balance; }
   a.announcement__text { color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
-  .announcement__close { position: absolute; inset-inline-end: 0; color: inherit; }
+  /* The header pulls its buttons 0.25rem past the content edge (.header__actions); the same offset lines this icon up with the cart icon. */
+  .announcement__close { position: absolute; inset-inline-end: -0.25rem; color: inherit; }
+  /* The bar inverts the page colors, so the page's hover surface would clash with the icon: hover with a tint of the icon's own color. */
+  @media (hover: hover) { .announcement .announcement__close:hover { background: color-mix(in srgb, currentColor 18%, transparent); } }
 {% endstylesheet %}
 
 {% schema %}

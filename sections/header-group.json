@@ -6,6 +6,10 @@
       "type": "announcement-bar",
       "settings": {}
     },
+    "store-bar": {
+      "type": "store-bar",
+      "settings": {}
+    },
     "header": {
       "type": "header",
       "settings": {}
@@ -15,5 +19,5 @@
       "settings": {}
     }
   },
-  "order": ["announcement-bar", "header", "cart-drawer"]
+  "order": ["announcement-bar", "store-bar", "header", "cart-drawer"]
 }

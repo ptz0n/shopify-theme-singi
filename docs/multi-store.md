@@ -44,19 +44,27 @@ Pages and articles: set the metafield in the admin (or by import). For a whole c
 
 The metafield is per store. One source (a PIM, a spreadsheet, or a companion tool) generates the arrays, and the same script or the Admin API writes them to each store. A drift check (does every page list the same set on every store?) is a sensible next tool; it is not built.
 
-## Proposed, not built: `singi_store` (which store serves which country)
+## Built: `singi_store` (which store serves which country)
 
-For a visitor whose resolved country (`localization.country`, resolved by Shopify) belongs to *another store* of the business, a suggestion ("You are shopping from Sweden. Go to the Swedish store?") needs a small mapping. The proposal, to be built with the suggestion bar (see `todo.md`):
+For a visitor whose resolved country (`localization.country`, resolved by Shopify) belongs to *another store* of the business, the store bar suggests it ("Shopping from Sweden? Visit our Swedish store."). Decision: [048](decisions/048-the-store-bar-suggests-another-store-from-the-resolved-country.md). The mapping is a metaobject, one entry per store, **this one included**:
 
-| Metaobject `singi_store`, one entry per store (this one included) | Type | Meaning |
+| Metaobject `singi_store` | Type | Meaning |
 | --- | --- | --- |
-| `name` | single line text | "Sweden", translatable |
-| `url` | url | the store's base address, `https://example.se` |
-| `countries` | list of single line text | ISO 3166-1 alpha-2 codes the store serves |
-| `x_default` | boolean | the store hreflang `x-default` points to (at most one) |
-| `message` | single line text | the suggestion text, written for that store's visitors |
+| `name` | single line text | "Sweden", translatable; the entry's name in the admin |
+| `url` | url | the store's base address as visitors see it, `https://example.se` |
+| `countries` | list of single line text | ISO 3166-1 alpha-2 codes the store serves (`SE`, `NO`) |
+| `message` | single line text | the suggestion, written for that store's visitors and translatable; **no message, no bar** |
+| `x_default` | boolean | the store hreflang `x-default` points to (at most one; the bar does not read it) |
 
-Why a metaobject: a typed, translatable, admin-editable list of a handful of entries, readable once per page. Why not now: nothing consumes it yet, and a definition without a reader is guesswork. The bar would reuse the dismissal mechanism of the announcement bar (decision 027), carry no location lookup of its own, and never redirect.
+```bash
+npm run stores -- define --apply   # once per store: creates the definition (the app needs the metaobject scopes)
+npm run stores -- list             # the entries
+npm run stores -- check            # a missing message, a bad address, a country served twice, two default stores
+```
+
+Then add the entries in the admin (Content > Metaobjects > Store), the same list on every store.
+
+How the bar decides: the **first entry that serves the visitor's country** counts. If its address is this store's own host there is no bar; otherwise the bar shows its message as a link to that address. No entry for the country, or no message: nothing shows, so a store with no entries has no bar. The theme ships no copy, never redirects and does no location lookup of its own (decision 031). The close button remembers the dismissal per target and message. Only one bar shows at a time: while the announcement bar has a message that is not dismissed, the store bar waits.
 
 ## Not verified
 

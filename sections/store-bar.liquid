@@ -1,0 +1,79 @@
+{% comment %}
+  The store bar: one line above the header that suggests another store of the same business to a visitor whose
+  country (localization.country, resolved by Shopify) belongs to that store. No location lookup of our own and no
+  redirect (decisions 031 and 048). Server-rendered, so it needs no JavaScript to show or to link; the close button
+  reuses the announcement bar's element and its dismissed list (decision 027).
+
+  The stores are the entries of the metaobject singi_store (Content > Metaobjects > Store, one entry per store, this
+  one included; npm run stores -- define creates the definition). The first entry that serves the visitor's country
+  decides: if it is this store, nothing shows; if it is another store and has a message, the bar shows that message as
+  a link to that store's address. No entry, no message or a visitor whose country this store serves: no bar, so a new
+  store shows nothing. The theme ships no copy: the message is written by the merchant, per store.
+
+  Only one bar at a time: while an announcement is showing, this bar waits (the announcement bar's own style rule
+  hides it), and when the announcement is dismissed this one takes its place. A dismissed suggestion stays hidden for
+  that visitor until its message or address changes.
+{% endcomment %}
+
+{%- liquid
+  assign country = localization.country.iso_code
+  assign own_host = request.host | downcase | remove_first: 'www.'
+  assign suggestion = ''
+  for store in shop.metaobjects.singi_store.values limit: 24
+    unless store.countries.value contains country
+      continue
+    endunless
+    assign url_parts = store.url.value | split: '/'
+    assign store_host = url_parts[2] | downcase | remove_first: 'www.'
+    if store_host != own_host
+      assign suggestion = store
+    endif
+    break
+  endfor
+  assign message = suggestion.message.value
+-%}
+
+{%- if suggestion != blank and message != blank -%}
+  {%- assign link = suggestion.url.value -%}
+  {%- assign bar_id = link | append: message | md5 | slice: 0, 8 -%}
+
+  <announcement-bar class="store-bar" data-id="{{ bar_id }}">
+    <div class="store-bar__inner container">
+      <a class="store-bar__text" href="{{ link | escape }}">{{ message | escape }}</a>
+      <button class="icon-button store-bar__close" type="button" data-dismiss aria-label="{{ 'general.close' | t }}">
+        {%- render 'icon', name: 'close' -%}
+      </button>
+    </div>
+  </announcement-bar>
+
+  {% style %}
+    html[data-dismissed~='{{ bar_id }}'] .store-bar { display: none; }
+  {% endstyle %}
+
+  <script src="{{ 'announcement-bar.js' | asset_url }}" type="module"></script>
+{%- endif -%}
+
+{% stylesheet %}
+  /* Every header group section is sticky (base.css); the bar scrolls away and leaves the header stuck. */
+  .shopify-section-group-header-group:has(> .store-bar) { position: static; }
+  /* A custom element is inline by default: its background would not paint a band. */
+  .store-bar { display: block; background: var(--color-surface); color: var(--color-fg); border-block-end: 1px solid var(--color-border); }
+  .store-bar__inner { position: relative; display: flex; align-items: center; justify-content: center; min-height: 2.75rem; padding-block: 0.25rem; }
+  .store-bar__text { padding-inline: 2.75rem; font-size: 0.875rem; text-align: center; text-wrap: balance; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+  /* Same offset as the announcement bar and the header's buttons, so the icons line up with the cart icon. */
+  .store-bar__close { position: absolute; inset-inline-end: -0.25rem; color: inherit; }
+  /* The bar is already the page's surface color, so that color would not show on hover: tint the icon's own color. */
+  @media (hover: hover) { .store-bar .store-bar__close:hover { background: color-mix(in srgb, currentColor 12%, transparent); } }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Store bar",
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Suggests another store of your business to visitors from its countries. It is filled from Content > Metaobjects > Store (one entry per store, this one included, each with a message). Nothing to set here."
+    }
+  ]
+}
+{% endschema %}
