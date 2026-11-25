@@ -99,7 +99,22 @@ const node = (file, fileArgs) => new Promise((resolve, reject) => {
 });
 const setSettings = (id, pairs) => node('theme-settings.mjs', [...pairs, '--theme', id, '--apply']);
 const setSection = (id, pairs) => node('section-settings.mjs', ['sections/header-group.json', 'announcement-bar', ...pairs, '--theme', id, '--apply']);
-const settle = () => new Promise((resolve) => setTimeout(resolve, 9000));
+/* A theme setting reaches the dev server after a delay that varies (measured 0 to 8 seconds and more on 2026-11-21, and the servers behind the proxy do not
+   change together; a fixed 9 second wait failed whole phases): wait until the home page shows the change five times in a row, then two seconds more. Without a probe, the old fixed wait. */
+const devBase = (process.env.SINGI_URL || 'http://127.0.0.1:9292').replace(/\/$/, '');
+const settle = async (visible) => {
+  if (!visible) return new Promise((resolve) => setTimeout(resolve, 9000));
+  const until = Date.now() + 90000;
+  let seen = 0;
+  while (Date.now() < until) {
+    const html = await fetch(`${devBase}/`).then((r) => r.text()).catch(() => '');
+    /* the change reaches the servers behind the proxy one by one, so one good answer is not enough: five in a row */
+    seen = html && visible(html) ? seen + 1 : 0;
+    if (seen >= 5) return new Promise((resolve) => setTimeout(resolve, 2000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  console.log('  the dev server did not show the setting change within 90 seconds: continuing anyway');
+};
 
 /* The settings a test run starts from and goes back to. Phase 1 tests assume them, so a setting left on by hand (the cookie dialog for a review, say) is reset first. */
 const defaults = ['card_quick_buy=false', 'product_image_ratio=square', 'consent_dialog=false', 'social_profiles=', 'newsletter_note=', 'newsletter_checkbox=false', 'newsletter_confirmation='];
@@ -109,7 +124,7 @@ if (!noSetup && all.some((t) => t.name === 'placeholders' && wanted(t))) await n
 if (!noSetup && all.some((t) => t.name === 'badges' && wanted(t))) await node('badges.mjs', ['mock', '--apply']).catch((e) => console.log(`  could not ensure the mock badges: ${e.message}`));
 if (!noSetup) {
   await setSettings(await themeId(), defaults).catch((e) => console.log(`  could not reset the settings: ${e.message}`));
-  await settle();
+  await settle((html) => !html.includes('<consent-dialog'));
 }
 console.log(`Phase 1: ${phase1.length} tests, ${jobs} at a time`);
 results.push(...(await pool(phase1)));
@@ -146,19 +161,19 @@ if (!noSetup && phase2.length) {
     await node('alternates.mjs', ['set', 'shop', homeAlt, '--apply']);
     /* Sale is opt-in (decision 045): the phase 2 run "sale-badge (no entry)" needs the entry sale gone; it is restored below. */
     if (phase2.some((t) => t.label === 'sale-badge (no entry)')) for (const e of await listEntries()) if (e.handle === 'sale') await deleteEntry(e.id);
-    await settle();
+    await settle((html) => html.includes('Free shipping on orders over 500 kr') && html.includes('instagram.com/singi'));
     console.log(`${phase2.length} tests, ${jobs} at a time`);
     results.push(...(await pool(phase2)));
     if (phase3.length) {
       console.log('\nPhase 3: the newsletter checkbox on');
       await setSettings(id, ['newsletter_checkbox=true']);
-      await settle();
+      await settle((html) => html.includes('class="newsletter__consent"'));
       results.push(...(await pool(phase3)));
     }
     if (phase4.length) {
       console.log('\nPhase 4: the cookie dialog on');
       await setSettings(id, ['consent_dialog=true']);
-      await settle();
+      await settle((html) => html.includes('<consent-dialog'));
       results.push(...(await pool(phase4)));
     }
   } finally {

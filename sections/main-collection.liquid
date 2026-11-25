@@ -9,15 +9,36 @@
 {% endcomment %}
 
 {%- paginate collection.products by section.settings.per_page -%}
-  <div class="container section">
-    {%- render 'breadcrumbs', kind: 'collection' -%}
+  {%- comment -%}
+    A collection with an image opens on it: the breadcrumbs, then the image behind the title (the page's h1). Without an image the page is
+    unchanged. `section.index > 1` and not `== 1` (nil in the editor): the image is the LCP candidate only as the first section.
+  {%- endcomment -%}
+  {%- if collection.image != blank -%}
+    {%- assign hero_first = true -%}
+    {%- if section.index > 1 -%}
+      {%- assign hero_first = false -%}
+    {%- endif -%}
+    {%- capture crumbs -%}{%- render 'breadcrumbs', kind: 'collection' -%}{%- endcapture -%}
+    {%- if crumbs != blank -%}
+      <div class="container collection__crumbs">{{ crumbs }}</div>
+    {%- endif -%}
+    {%- render 'collection-hero', collection: collection, priority: hero_first -%}
+  {%- endif -%}
+  <div class="container section{% if collection.image != blank %} collection__body{% endif %}">
+    {%- if collection.image == blank -%}
+      {%- render 'breadcrumbs', kind: 'collection' -%}
+    {%- endif -%}
 
-    <header class="collection__head stack">
-      <h1>{{ collection.title }}</h1>
-      {%- if collection.description != blank -%}
-        <div class="prose muted">{{ collection.description }}</div>
-      {%- endif -%}
-    </header>
+    {%- if collection.image == blank or collection.description != blank -%}
+      <header class="collection__head stack">
+        {%- if collection.image == blank -%}
+          <h1>{{ collection.title }}</h1>
+        {%- endif -%}
+        {%- if collection.description != blank -%}
+          <div class="prose muted">{{ collection.description }}</div>
+        {%- endif -%}
+      </header>
+    {%- endif -%}
 
     <div class="view-wrap">
       {%- if collection.products_count > 0 -%}{%- render 'view-toggle' -%}{%- endif -%}
@@ -64,6 +85,9 @@
 <script src="{{ 'facets.js' | asset_url }}" type="module"></script>
 
 {% stylesheet %}
+  /* The trail shows only below the top level; a top-level collection has just the structured data, and no gap above the image. */
+  .collection__crumbs:has(.breadcrumbs) { padding-block-start: 1rem; }
+  .collection__body { padding-block-start: 1.5rem; }
   .collection__head { margin-block: 1rem 2rem; --stack: 0.75rem; max-width: 48rem; }
   facets-form[aria-busy='true'] .product-grid { opacity: 0.5; transition: opacity 0.15s; }
 {% endstylesheet %}

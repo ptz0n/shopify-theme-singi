@@ -119,6 +119,24 @@ Rules (Google and WCAG):
 {% render 'breadcrumbs', kind: 'product' %}
 ```
 
+## collection-hero
+
+File: `snippets/collection-hero.liquid`
+
+The top of a collection page that has an image: the collection's own image behind its title, the page's one h1. Smaller
+than the hero section on purpose (the product list must stay in the first screen on a phone). The collection's description
+stays below, in the page's flow, so a long one never grows the hero. A collection has one image in Shopify
+(`collection.image`), so this is all the media there is. Decision record: docs/decisions/047-collection-pages-open-on-the-collections-own-image.md.
+
+| Param | Type | Required | Description |
+| --- | --- | --- | --- |
+| `collection` | `collection` | yes | The collection (needs an image: render nothing otherwise) |
+| `priority` | `boolean` | no | The image is the page's LCP candidate (the section is the first one) |
+
+```liquid
+{% render 'collection-hero', collection: collection, priority: true %}
+```
+
 ## consent-dialog
 
 File: `snippets/consent-dialog.liquid`

@@ -1,0 +1,44 @@
+{% doc %}
+  The top of a collection page that has an image: the collection's own image behind its title, the page's one h1. Smaller
+  than the hero section on purpose (the product list must stay in the first screen on a phone). The collection's description
+  stays below, in the page's flow, so a long one never grows the hero. A collection has one image in Shopify
+  (`collection.image`), so this is all the media there is. Decision record: docs/decisions/047-collection-pages-open-on-the-collections-own-image.md.
+
+  @param {collection} collection - The collection (needs an image: render nothing otherwise)
+  @param {boolean} [priority] - The image is the page's LCP candidate (the section is the first one)
+
+  @example
+  {% render 'collection-hero', collection: collection, priority: true %}
+{% enddoc %}
+
+{%- if collection.image != blank -%}
+  <section class="collection-hero">
+    <div class="collection-hero__media">
+      {%- if priority -%}
+        {%- render 'image',
+          image: collection.image,
+          priority: true,
+          sizes: '100vw',
+          widths: '640, 960, 1280, 1600, 2000, 2400',
+          width: 2400
+        -%}
+      {%- else -%}
+        {%- render 'image', image: collection.image, sizes: '100vw', widths: '640, 960, 1280, 1600, 2000, 2400', width: 2400 -%}
+      {%- endif -%}
+      {%- render 'ai-label', alt: collection.image.alt -%}
+    </div>
+    <div class="container collection-hero__content">
+      <h1>{{ collection.title }}</h1>
+    </div>
+  </section>
+{%- endif -%}
+
+{% stylesheet %}
+  /* The same overlay as sections/hero.liquid, with a firmer floor (the title sits at the bottom, so that is where the contrast is made), and a height that leaves the list in the first screen. */
+  .collection-hero { position: relative; display: grid; align-items: end; min-height: clamp(12rem, 32svh, 20rem); overflow: hidden; background: var(--color-surface); color: #fff; }
+  .collection-hero__media, .collection-hero__media img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .collection-hero__media img { object-fit: cover; }
+  .collection-hero__media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.2)); }
+  .collection-hero__content { position: relative; z-index: 1; padding-block: clamp(1.5rem, 4vw, 2.5rem); }
+  .collection-hero h1 { margin: 0; }
+{% endstylesheet %}
