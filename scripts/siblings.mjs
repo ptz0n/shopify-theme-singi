@@ -31,7 +31,7 @@ const readHelp = () => `Usage: npm run siblings -- <define|check|link> [handle[:
 try {
   if (command === 'define') {
     console.log(`${apply ? 'Defining' : 'Plan for'} metafields on ${domain}${apply ? '' : ' (add --apply to create)'}:`);
-    for (const row of await defineMetafields({ apply })) console.log(`  ${row.status.padEnd(14)} singi.${row.key}`);
+    for (const row of await defineMetafields({ apply })) console.log(`  ${row.status.padEnd(14)} custom.${row.key}`);
   } else if (command === 'check') {
     const products = await readProducts();
     const grouped = products.filter((p) => p.siblings).length;

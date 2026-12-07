@@ -6,9 +6,9 @@ How a business with more than one store or domain tells search engines (and late
 
 For the languages and markets of **one** store, Shopify prints hreflang automatically (on by default) and resolves the buyer's country and market. The theme adds nothing for that case. A store with one domain and Markets needs none of the below.
 
-## Built: `singi.alternates` (hreflang across stores and domains)
+## Built: `custom.hreflang_alternates` (hreflang across stores and domains)
 
-A JSON metafield, `singi.alternates`, on a product, collection, page, article, or on the shop (the home page):
+A JSON metafield, `custom.hreflang_alternates`, on a product, collection, page, article, or on the shop (the home page):
 
 ```json
 [
@@ -44,11 +44,11 @@ Pages and articles: set the metafield in the admin (or by import). For a whole c
 
 The metafield is per store. One source (a PIM, a spreadsheet, or a companion tool) generates the arrays, and the same script or the Admin API writes them to each store. A drift check (does every page list the same set on every store?) is a sensible next tool; it is not built.
 
-## Built: `singi_store` (which store serves which country)
+## Built: `store` (which store serves which country)
 
 For a visitor whose resolved country (`localization.country`, resolved by Shopify) belongs to *another store* of the business, the store bar suggests it ("Shopping from Sweden? Visit our Swedish store."). Decision: [048](decisions/048-the-store-bar-suggests-another-store-from-the-resolved-country.md). The mapping is a metaobject, one entry per store, **this one included**:
 
-| Metaobject `singi_store` | Type | Meaning |
+| Metaobject `store` | Type | Meaning |
 | --- | --- | --- |
 | `name` | single line text | "Sweden", translatable; the entry's name in the admin |
 | `url` | url | the store's base address as visitors see it, `https://example.se` |

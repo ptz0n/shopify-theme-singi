@@ -4,7 +4,7 @@
   redirect (decisions 031 and 048). Server-rendered, so it needs no JavaScript to show or to link; the close button
   reuses the announcement bar's element and its dismissed list (decision 027).
 
-  The stores are the entries of the metaobject singi_store (Content > Metaobjects > Store, one entry per store, this
+  The stores are the entries of the metaobject store (Content > Metaobjects > Store, one entry per store, this
   one included; npm run stores -- define creates the definition). The first entry that serves the visitor's country
   decides: if it is this store, nothing shows; if it is another store and has a message, the bar shows that message as
   a link to that store's address. No entry, no message or a visitor whose country this store serves: no bar, so a new
@@ -19,7 +19,7 @@
   assign country = localization.country.iso_code
   assign own_host = request.host | downcase | remove_first: 'www.'
   assign suggestion = ''
-  for store in shop.metaobjects.singi_store.values limit: 24
+  for store in shop.metaobjects.store.values limit: 24
     unless store.countries.value contains country
       continue
     endunless

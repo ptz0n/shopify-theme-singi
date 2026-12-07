@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Maintains the stores of one business (the singi_store metaobject the store bar reads) on the dev store with the
+ * Maintains the stores of one business (the store metaobject the store bar reads) on the dev store with the
  * custom app token from `.env` (docs/decisions/048-the-store-bar-suggests-another-store-from-the-resolved-country.md).
  * Needs the scopes read/write_metaobject_definitions and read/write_metaobjects.
  *
- *   npm run stores -- define [--apply]      create the metaobject definition singi_store
+ *   npm run stores -- define [--apply]      create the metaobject definition store
  *   npm run stores -- list                  show the entries
  *   npm run stores -- check                 report entries with missing fields, overlapping countries or odd values (exit 1 on an error)
  *   npm run stores -- clear --apply         delete every entry
@@ -20,7 +20,7 @@ const apply = rest.includes('--apply');
 
 try {
   if (command === 'define') {
-    console.log(`${apply ? 'Defining' : 'Plan for'} singi_store on ${domain}${apply ? '' : ' (add --apply to create)'}: ${await defineDefinition({ apply })}`);
+    console.log(`${apply ? 'Defining' : 'Plan for'} store on ${domain}${apply ? '' : ' (add --apply to create)'}: ${await defineDefinition({ apply })}`);
   } else if (command === 'list') {
     const entries = await listEntries();
     console.log(`${entries.length} entries on ${domain}:`);

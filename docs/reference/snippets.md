@@ -91,12 +91,12 @@ emitted; do not add another.
 
 Rules (Google and WCAG):
 - The trail reflects a stable site hierarchy, not the visitor's click path.
-- Product: product metafield singi.primary_collection, else the collection the
+- Product: product metafield custom.primary_collection, else the collection the
   visitor came from, else the product's first collection in Shopify's order (never
   "all" or "frontpage"), else just Home > Product. So a direct visit to a product
   still shows where it lives.
 - Collection and product ancestors come from the collection metafield
-  singi.parent_collection, up to three levels, and, when a collection has none,
+  custom.parent_collection, up to three levels, and, when a collection has none,
   from where the collection sits in the breadcrumb menu (theme setting
   Navigation > Breadcrumb menu, default main-menu). Metafields win over the menu.
   Pages, blogs and the collections list use the menu the same way (they have no
@@ -692,7 +692,7 @@ captured into a style attribute. Used by blocks/_color-siblings.liquid.
 | `colors` | `object` | yes | A list of hex colors (a list.color metafield value); only the first three count |
 
 ```liquid
-{% render 'swatch-background', colors: product.metafields.singi.color.value %}
+{% render 'swatch-background', colors: product.metafields.custom.swatch.value %}
 ```
 
 ## tag-chips

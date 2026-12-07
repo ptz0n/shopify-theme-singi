@@ -2,9 +2,9 @@
  * Color siblings: separate products that are the same product in another color.
  * The contract (docs/decisions/003-color-siblings-product-list.md):
  *
- *   product metafield singi.color_siblings   list.product_reference   the whole group, this product included, same list on every member
- *   product metafield singi.color            list.color (hex)        this product's swatch: 1 to 3 colors, split on the diagonal
- *   product metafield singi.color_name       single_line_text_field  the color's name, shown as "Color: Moss" (optional; the swatch alone has no name)
+ *   product metafield custom.color_siblings   list.product_reference   the whole group, this product included, same list on every member
+ *   product metafield custom.swatch            list.color (hex)        this product's swatch: 1 to 3 colors, split on the diagonal
+ *   product metafield custom.swatch_name       single_line_text_field  the color's name, shown as "Color: Moss" (optional; the swatch alone has no name)
  *
  * The GraphQL below is validated against the Admin API 2026-07 schema. Used by
  * scripts/siblings.mjs and scripts/mock-content.mjs.
@@ -12,19 +12,19 @@
 import { admin, userErrors } from './admin.mjs';
 import { OPS } from './mock-ops.mjs';
 
-export const NAMESPACE = 'singi';
+export const NAMESPACE = 'custom';
 export const SIBLINGS_KEY = 'color_siblings';
-export const COLOR_KEY = 'color';
-export const COLOR_NAME_KEY = 'color_name';
+export const COLOR_KEY = 'swatch';
+export const COLOR_NAME_KEY = 'swatch_name';
 
 const DEFINE =
   'mutation SingiDefineMetafield($definition: MetafieldDefinitionInput!) { metafieldDefinitionCreate(definition: $definition) { createdDefinition { id namespace key type { name } } userErrors { field message code } } }';
 const LOOKUP =
-  'query SingiDefinitions($key: String!) { metafieldDefinitions(ownerType: PRODUCT, namespace: "singi", key: $key, first: 1) { nodes { id namespace key type { name } } } }';
+  'query SingiDefinitions($key: String!) { metafieldDefinitions(ownerType: PRODUCT, namespace: "custom", key: $key, first: 1) { nodes { id namespace key type { name } } } }';
 const SET =
   'mutation SingiSetMetafields($metafields: [MetafieldsSetInput!]!) { metafieldsSet(metafields: $metafields) { metafields { namespace key } userErrors { field message code } } }';
 const READ =
-  'query SingiProductsWithSiblings($first: Int!, $after: String) { products(first: $first, after: $after) { pageInfo { hasNextPage endCursor } nodes { id handle status siblings: metafield(namespace: "singi", key: "color_siblings") { jsonValue } color: metafield(namespace: "singi", key: "color") { value } } } }';
+  'query SingiProductsWithSiblings($first: Int!, $after: String) { products(first: $first, after: $after) { pageInfo { hasNextPage endCursor } nodes { id handle status siblings: metafield(namespace: "custom", key: "color_siblings") { jsonValue } color: metafield(namespace: "custom", key: "swatch") { value } } } }';
 
 export const DEFINITIONS = [
   {
@@ -129,9 +129,9 @@ export const checkSiblings = (products) => {
       }
     }
     const colors = colorsOf(product.color);
-    if (!colors.length) add(product, 'warn', 'has no singi.color (no swatch color)');
-    else if (colors.length > 3) add(product, 'warn', `singi.color has ${colors.length} colors, only the first 3 are shown`);
-    for (const color of colors) if (!isHex(color)) add(product, 'error', `singi.color "${color}" is not a hex color`);
+    if (!colors.length) add(product, 'warn', 'has no custom.swatch (no swatch color)');
+    else if (colors.length > 3) add(product, 'warn', `custom.swatch has ${colors.length} colors, only the first 3 are shown`);
+    for (const color of colors) if (!isHex(color)) add(product, 'error', `custom.swatch "${color}" is not a hex color`);
   }
   return findings;
 };

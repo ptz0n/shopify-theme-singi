@@ -44,7 +44,7 @@ export const PRODUCTS = [
     type: 'Tops',
     vendor: 'Singi',
     price: '69.00',
-    description: `<p>A color sibling: the same shirt as its sibling products, in ${name}. Each color is its own product, linked through the singi.color_siblings metafield.</p>`,
+    description: `<p>A color sibling: the same shirt as its sibling products, in ${name}. Each color is its own product, linked through the custom.color_siblings metafield.</p>`,
     options: withOptions([{ name: 'Size', values: sizes.slice(0, 3) }]),
     images: [`shirt-${slug}-1`, `shirt-${slug}-2`],
     collections: ['mock-new-arrivals'],

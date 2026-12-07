@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Tests the store bar in headless Chrome (decision 048). It creates three singi_store entries on the dev store for the run, switches the
+ * Tests the store bar in headless Chrome (decision 048). It creates three store entries on the dev store for the run, switches the
  * visitor's country with the localization form, uses the announcement bar's section settings on the singi-dev theme for the priority
  * checks, and puts everything back afterwards (only the configured dev store is touched):
  *  - a visitor whose country another store serves sees one bar with the entry's message, as a link to that store, 44px tall, above the header;

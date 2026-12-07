@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Maintains the hreflang alternates metafield singi.alternates on the dev store with the custom app token from
+ * Maintains the hreflang alternates metafield custom.hreflang_alternates on the dev store with the custom app token from
  * `.env` (docs/decisions/032-hreflang-comes-from-explicit-alternates-per-resource.md, docs/multi-store.md).
  *
  *   npm run alternates -- define               show which metafield definitions are missing
@@ -25,7 +25,7 @@ const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
 try {
   if (command === 'define') {
-    console.log(`${apply ? 'Defining' : 'Plan for'} singi.alternates on ${domain}${apply ? '' : ' (add --apply to create)'}:`);
+    console.log(`${apply ? 'Defining' : 'Plan for'} custom.hreflang_alternates on ${domain}${apply ? '' : ' (add --apply to create)'}:`);
     for (const row of await defineAlternates({ apply })) console.log(`  ${row.status.padEnd(14)} ${row.owner}`);
   } else if (command === 'check') {
     const problems = validate(read(args[0]));

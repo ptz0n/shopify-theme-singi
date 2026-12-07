@@ -2,7 +2,7 @@
  * The stores of one business as a metaobject, for the cross-store suggestion bar
  * (docs/decisions/048-the-store-bar-suggests-another-store-from-the-resolved-country.md):
  *
- *   metaobject type singi_store (storefront public read), one entry per store, this one included
+ *   metaobject type store (storefront public read), one entry per store, this one included
  *     name       single_line_text_field   required, "Sweden" (translate it with Translate & Adapt)
  *     url        url                      required, the store's base address, https://example.se
  *     countries  list.single_line_text_field   required, the ISO 3166-1 alpha-2 codes the store serves (SE, NO)
@@ -13,7 +13,7 @@
  */
 import { admin, userErrors } from './admin.mjs';
 
-export const TYPE = 'singi_store';
+export const TYPE = 'store';
 const FIELDS = ['name', 'url', 'countries', 'message', 'x_default'];
 
 const BY_TYPE = 'query SingiStoreDefinition($type: String!) { metaobjectDefinitionByType(type: $type) { id type name displayNameKey fieldDefinitions { key } } }';

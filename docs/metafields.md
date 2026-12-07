@@ -51,16 +51,18 @@ Shopify resolves each connected setting when the page renders. Measured with `np
 3. Keep the line breaks of multi-line text (`white-space: pre-line` on the paragraph, as the accordion does).
 4. Add a case for it to `scripts/test-details.mjs`, including a product that lacks the data.
 
-## Metafields the theme itself reads (namespace `singi`)
+## Metafields the theme itself reads (namespace `custom`)
 
-Unlike the suggested `custom.*` keys above, these are part of the theme's contract. They are created on the dev store by `npm run siblings -- define --apply` and written by `npm run siblings -- link ...` (see [decision 003](decisions/003-color-siblings-product-list.md) and [decision 024](decisions/024-option-labels-name-the-chosen-value.md)).
+Unlike the suggested keys above, these are part of the theme's contract: the theme reads them by these exact names, in the same `custom` namespace (no `singi` prefix on data, [decision 053](decisions/053-data-names-have-no-singi-prefix.md)). They are created on the dev store by `npm run siblings -- define --apply` and written by `npm run siblings -- link ...` (see [decision 003](decisions/003-color-siblings-product-list.md) and [decision 024](decisions/024-option-labels-name-the-chosen-value.md)).
 
 | Key | Type | Used by |
 | --- | --- | --- |
-| `singi.color_siblings` | `list.product_reference` | `_color-siblings`: the whole color group, this product included, the same list on every member, in swatch order. |
-| `singi.color` | `list.color` | The swatch of this product: one to three hex colors (several split the swatch on the diagonal). |
-| `singi.color_name` | `single_line_text_field` | Optional. The color's name, so the label reads "Color: Moss". |
-| `singi.alternates` | `json` | Product, collection, page, article or shop. The hreflang alternates of this page on other stores or domains (`[{ "hreflang": "sv-SE", "url": "https://..." }]`). See [multi-store.md](multi-store.md). |
+| `custom.color_siblings` | `list.product_reference` | `_color-siblings`: the whole color group, this product included, the same list on every member, in swatch order. |
+| `custom.swatch` | `list.color` | The swatch of this product: one to three hex colors (several split the swatch on the diagonal). |
+| `custom.swatch_name` | `single_line_text_field` | Optional. The color's name, so the label reads "Color: Moss". |
+| `custom.hreflang_alternates` | `json` | Product, collection, page, article or shop (created by `npm run alternates -- define --apply`). The hreflang alternates of this page on other stores or domains (`[{ "hreflang": "sv-SE", "url": "https://..." }]`). See [multi-store.md](multi-store.md). |
+| `custom.primary_collection` | `collection_reference` | Product. The collection the breadcrumbs start from (otherwise the collection the visitor came from). Read by `snippets/breadcrumbs.liquid`; the merchant creates the definition. |
+| `custom.parent_collection` | `collection_reference` | Collection. Its parent in the breadcrumb trail, up to three levels. Read by `snippets/breadcrumbs.liquid`; the merchant creates the definition. |
 
 ## Product badges (the `badge` metaobject and the badge tags)
 

@@ -90,7 +90,7 @@
 {%- endif %}
 
 {%- comment -%}
-  hreflang comes only from explicit alternates (decision 032): the metafield singi.alternates of the product, collection, page or
+  hreflang comes only from explicit alternates (decision 032): the metafield custom.hreflang_alternates of the product, collection, page or
   article, or of the shop on the home page. Shopify prints its own hreflang for the languages and markets of one store (on by
   default), so the theme adds none of those. Printed as given: a full https address and an x-default or language code, at most 50.
 {%- endcomment -%}
@@ -98,15 +98,15 @@
   assign alternates = null
   case request.page_type
     when 'product'
-      assign alternates = product.metafields.singi.alternates.value
+      assign alternates = product.metafields.custom.hreflang_alternates.value
     when 'collection'
-      assign alternates = collection.metafields.singi.alternates.value
+      assign alternates = collection.metafields.custom.hreflang_alternates.value
     when 'page'
-      assign alternates = page.metafields.singi.alternates.value
+      assign alternates = page.metafields.custom.hreflang_alternates.value
     when 'article'
-      assign alternates = article.metafields.singi.alternates.value
+      assign alternates = article.metafields.custom.hreflang_alternates.value
     when 'index'
-      assign alternates = shop.metafields.singi.alternates.value
+      assign alternates = shop.metafields.custom.hreflang_alternates.value
   endcase
 -%}
 {%- comment -%}

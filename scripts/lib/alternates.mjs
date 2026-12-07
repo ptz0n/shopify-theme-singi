@@ -2,7 +2,7 @@
  * Alternates: the hreflang equivalents of a page on other stores, domains or languages.
  * The contract (docs/decisions/032-hreflang-comes-from-explicit-alternates-per-resource.md):
  *
- *   metafield singi.alternates   json   on a product, collection, page, article, or the shop (the home page)
+ *   metafield custom.hreflang_alternates   json   on a product, collection, page, article, or the shop (the home page)
  *   value: an array of { "hreflang": "sv-SE", "url": "https://example.se/products/skjorta" }, one entry per
  *   alternate of THIS page, this page included, and at most one { "hreflang": "x-default", "url": ... }.
  *
@@ -12,14 +12,14 @@
 import { admin, userErrors } from './admin.mjs';
 import { OPS } from './mock-ops.mjs';
 
-export const NAMESPACE = 'singi';
-export const KEY = 'alternates';
+export const NAMESPACE = 'custom';
+export const KEY = 'hreflang_alternates';
 export const MAX = 50;
 /* Owner types a definition is created for (the shop is the home page). */
 export const OWNERS = ['PRODUCT', 'COLLECTION', 'PAGE', 'ARTICLE', 'SHOP'];
 
 const LOOKUP =
-  'query SingiAlternatesDefinition($owner: MetafieldOwnerType!) { metafieldDefinitions(ownerType: $owner, namespace: "singi", key: "alternates", first: 1) { nodes { id type { name } } } }';
+  'query SingiAlternatesDefinition($owner: MetafieldOwnerType!) { metafieldDefinitions(ownerType: $owner, namespace: "custom", key: "hreflang_alternates", first: 1) { nodes { id type { name } } } }';
 const DEFINE =
   'mutation SingiAlternatesDefine($definition: MetafieldDefinitionInput!) { metafieldDefinitionCreate(definition: $definition) { createdDefinition { id } userErrors { field message code } } }';
 const SET =

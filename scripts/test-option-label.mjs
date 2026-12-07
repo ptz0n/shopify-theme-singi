@@ -4,7 +4,7 @@
  *  - an option whose chips read as text (Size: S, M, L) has a legend with just the option name (decision 042);
  *    picking another value leaves it alone. A swatch option names the value in its legend ("Color: Black") and
  *    follows a change at once; the mock catalog has no swatch option, so that path is not covered here;
- *  - color siblings: the "Color" label reads "Color: Moss" when the product has singi.color_name, and just
+ *  - color siblings: the "Color" label reads "Color: Moss" when the product has custom.swatch_name, and just
  *    "Color" when it has none (mock-shirt-harbor), and the navigation is named by the same label.
  *
  *   npm run dev                      (in one terminal)
