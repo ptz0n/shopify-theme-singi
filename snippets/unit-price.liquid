@@ -18,11 +18,7 @@
 {%- liquid
   assign measurement = variant.unit_price_measurement
   if measurement
-    if settings.price_trim_zeros
-      assign amount = variant.unit_price | money_without_trailing_zeros
-    else
-      assign amount = variant.unit_price | money
-    endif
+    assign amount = variant.unit_price | money_without_trailing_zeros
     assign unit = measurement.reference_unit
     case unit
       when 'l'

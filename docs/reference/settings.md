@@ -51,7 +51,6 @@ Defined in `config/settings_schema.json`, read in Liquid as `settings.<id>`.
 | --- | --- | --- | --- |
 | `color_mode` | select | Default color mode | `"system"` |
 | `show_theme_toggle` | checkbox | Show light/dark toggle in header | `true` |
-| `price_trim_zeros` | checkbox | Hide .00 on whole prices | `false` |
 | `product_zoom` | checkbox | Let shoppers zoom product images | `true` |
 | `card_video` | checkbox | Play a short video preview when a product card is hovered or focused | `false` |
 | `cart_drawer` | checkbox | Show the cart in a drawer | `true` |

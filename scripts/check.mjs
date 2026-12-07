@@ -185,14 +185,15 @@ for (const file of liquidFiles.filter((f) => f.startsWith('sections/') || f.star
   for (const preset of schema.presets ?? []) walkPreset(preset.blocks);
 }
 
-// Every displayed price honors the setting "Hide .00 on whole prices" (docs/design-system.md): a `| money` must sit beside a settings.price_trim_zeros test.
+// Every displayed price is formatted with money_without_trailing_zeros (docs/design-system.md): a whole price shows no decimals (2 688 kr, $79), a price with cents keeps them.
 // Structured data keeps its decimals (meta-tags, schema-*) and the gift card page is a customer-facing exception.
 for (const file of liquidFiles) {
   if (/^snippets\/(meta-tags|schema-[a-z]+)\.liquid$/.test(file) || file === 'templates/gift_card.liquid') continue;
-  const lines = read(file).split('\n');
-  lines.forEach((line, i) => {
-    if (/\|\s*money\b(?!_)/.test(line) && !lines.slice(Math.max(0, i - 4), i + 1).some((near) => near.includes('price_trim_zeros'))) fail(file, 'a price is formatted with | money without honoring settings.price_trim_zeros', i + 1);
-  });
+  read(file)
+    .split('\n')
+    .forEach((line, i) => {
+      if (/\|\s*money\b(?!_)/.test(line)) fail(file, 'a price is formatted with | money: use | money_without_trailing_zeros (whole prices show no decimals)', i + 1);
+    });
 }
 
 // templates/page.styleguide.json (the component library), templates/page.blocks.json (content blocks on one page, for tests) and templates/product.demo.json (labels bound to the mock catalog's metafields, see docs/mock-catalog.md) are developer-only

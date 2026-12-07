@@ -117,11 +117,7 @@
                 <p class="cart-drawer__subtotal" data-subtotal>
                   <span>{{ 'cart.subtotal' | t }}</span>
                   <span class="mono">
-                    {%- if settings.price_trim_zeros -%}
-                      {{- cart.total_price | money_without_trailing_zeros -}}
-                    {%- else -%}
-                      {{- cart.total_price | money -}}
-                    {%- endif -%}
+                    {{- cart.total_price | money_without_trailing_zeros -}}
                   </span>
                 </p>
                 <p class="muted cart-drawer__note">{{ 'cart.taxes_note' | t }}</p>

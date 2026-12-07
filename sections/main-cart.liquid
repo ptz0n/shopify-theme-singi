@@ -88,11 +88,7 @@
                 -%}
               </div>
               <p class="cart__total mono">
-                {% if settings.price_trim_zeros -%}
-                  {{- item.final_line_price | money_without_trailing_zeros -}}
-                {%- else -%}
-                  {{- item.final_line_price | money -}}
-                {%- endif %}
+                {{ item.final_line_price | money_without_trailing_zeros }}
               </p>
               <a
                 class="icon-button cart__remove"
@@ -111,11 +107,7 @@
           <p class="cart__subtotal" data-subtotal>
             <span>{{ 'cart.subtotal' | t }}</span>
             <span class="mono">
-              {%- if settings.price_trim_zeros -%}
-                {{- cart.total_price | money_without_trailing_zeros -}}
-              {%- else -%}
-                {{- cart.total_price | money -}}
-              {%- endif -%}
+              {{- cart.total_price | money_without_trailing_zeros -}}
             </span>
           </p>
           <p class="muted cart__note">{{ 'cart.taxes_note' | t }}</p>

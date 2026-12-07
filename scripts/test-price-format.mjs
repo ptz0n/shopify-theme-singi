@@ -1,22 +1,20 @@
 #!/usr/bin/env node
 /**
- * Tests the setting "Hide .00 on whole prices" (price_trim_zeros) in headless Chrome, on the cards
- * of a collection, the product page price and the variant chips' data-price (which the page uses to
- * update the price when a different option is picked):
- *   - SINGI_TRIM unset or 0: every price keeps its decimals, such as $69.00.
- *   - SINGI_TRIM=1:          a whole price loses ".00" (shows $69). A price with cents would keep them (Shopify's filter
- *                            only removes ".00"; the mock catalog has no such price to assert on).
- * The JSON-LD structured data keeps its decimals in both modes.
+ * Tests price formatting in headless Chrome (decision 054): a whole price shows no decimals ("$69", "2 688 kr"), a price with cents keeps them
+ * ("$1,234.05"), whatever the market's separators are.
+ *   - the main market (US dollars, period decimals): cards, the product page and the variant chips' data-price, plus the cart subtotal;
+ *   - Sweden (kronor, space thousands, comma decimals): the same pages, no ",00" anywhere;
+ *   - Canada (converted dollars): prices with cents keep them, so a converted price is never rounded;
+ *   - the JSON-LD structured data keeps its decimals everywhere (search engines get the exact amount).
  *
- *   npm run theme:set -- price_trim_zeros=true --theme <singi-dev id> --apply   (for the SINGI_TRIM=1 run)
  *   npm run dev                (in one terminal)
- *   npm run test:price-format  (in another; SINGI_TRIM=1 npm run test:price-format for the trimmed mode)
+ *   npm run test:price-format  (in another)
  *
- * Env and setup as for npm run test:media. Reset the setting afterwards: it is off by default.
+ * Env and setup as for npm run test:media. The mock catalog is converted by Shopify per market, so the Canadian prices with cents come from
+ * the exchange rate and the check only needs one such price to exist.
  */
 import { signed } from './lib/crawl-sign.mjs';
 const base = (process.env.SINGI_URL || 'http://127.0.0.1:9292').replace(/\/$/, '');
-const trim = process.env.SINGI_TRIM === '1';
 let puppeteer;
 try {
   puppeteer = (await import('puppeteer-core')).default;
@@ -24,10 +22,13 @@ try {
   console.error('puppeteer-core is missing. Run: npm install --no-save puppeteer-core');
   process.exit(2);
 }
-const browser = signed(await puppeteer.launch({
-  executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  headless: true,
-}), base);
+const browser = signed(
+  await puppeteer.launch({
+    executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    headless: true,
+  }),
+  base,
+);
 let failures = 0;
 let checks = 0;
 const ok = (condition, message) => {
@@ -37,28 +38,46 @@ const ok = (condition, message) => {
     console.log(`  FAIL  ${message}`);
   }
 };
-/* a currency amount in text: a symbol or code and digits, with the decimals if any */
-const AMOUNT = /\d[\d.,\s]*\d|\d/g;
-const wholeWithDecimals = (text) => (text.match(AMOUNT) || []).filter((n) => /[.,]00$/.test(n.trim()));
+/* a number in a price text: digits with their group and decimal separators */
+const AMOUNT = /\d[\d.,\s  ]*\d|\d/g;
+const trailingZeros = (text) => (text.match(AMOUNT) || []).filter((n) => /[.,]00$/.test(n.trim()));
+const withCents = (text) => (text.match(AMOUNT) || []).filter((n) => /[.,][1-9]\d?$/.test(n.trim()));
+
+const MARKETS = [
+  { label: 'main market', prefix: '' },
+  { label: 'Sweden (comma decimals, space thousands)', prefix: '/sv-se' },
+  { label: 'Canada (converted)', prefix: '/en-ca' },
+];
+let sawCents = 0;
 
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1200, height: 900 });
-  for (const path of ['/collections/mock-new-arrivals', '/products/mock-everyday-hoodie', '/products/mock-trail-tent']) {
-    await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 60000 });
-    const prices = await page.evaluate(() => [
-      ...[...document.querySelectorAll('main .price')].map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
-      ...[...document.querySelectorAll('[data-price]')].map((el) => el.dataset.price),
-    ]);
-    ok(prices.length > 0, `${path}: no prices found`);
-    const withZeros = prices.flatMap(wholeWithDecimals);
-    if (trim) ok(withZeros.length === 0, `${path}: ".00" still shown: ${withZeros.slice(0, 4).join(', ')}`);
-    else ok(withZeros.length > 0, `${path}: expected whole prices to keep their decimals, saw ${prices.slice(0, 3).join(' | ')}`);
-    /* Only ".00" is ever removed (Shopify's money_without_trailing_zeros): the mock catalog has no price with cents, so this only reports how many there are. */
-    const cents = prices.filter((p) => /[.,][1-9]\d?\b/.test(p));
-    console.log(`  ${path}: ${prices.length} prices, ${cents.length} with cents${trim ? ', none ending in .00' : ', .00 kept'}`);
+  for (const { label, prefix } of MARKETS) {
+    for (const path of ['/collections/mock-new-arrivals', '/products/mock-everyday-hoodie', '/products/mock-high-price']) {
+      await page.goto(`${base}${prefix}${path}`, { waitUntil: 'load', timeout: 60000 });
+      const prices = await page.evaluate(() => [
+        ...[...document.querySelectorAll('main .price')].map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
+        ...[...document.querySelectorAll('[data-price]')].map((el) => el.dataset.price),
+      ]);
+      ok(prices.length > 0, `${label} ${path}: no prices found`);
+      const zeros = prices.flatMap(trailingZeros);
+      ok(zeros.length === 0, `${label} ${path}: a whole price still ends in .00 or ,00: ${zeros.slice(0, 4).join(', ')}`);
+      sawCents += prices.flatMap(withCents).length;
+    }
   }
-  /* the structured data keeps its decimals either way */
+  /* a converted price is never rounded: some price in the market with cents keeps them (Canada converts from US dollars) */
+  ok(sawCents > 0, 'prices with cents exist in the markets and are shown with them (none found: the exchange rate may have changed)');
+
+  /* the examples in the request, exactly */
+  await page.goto(`${base}/sv-se/products/mock-high-price`, { waitUntil: 'load', timeout: 60000 });
+  const sv = await page.evaluate(() => document.querySelector('.product-price__value')?.textContent.replace(/\s+/g, ' ').trim());
+  ok(/^\d{1,3}( \d{3})* kr$/.test(sv ?? ''), `a Swedish whole price reads like "13 601 kr" (${sv})`);
+  await page.goto(`${base}/products/mock-high-price`, { waitUntil: 'load', timeout: 60000 });
+  const us = await page.evaluate(() => document.querySelector('.product-price__value')?.textContent.replace(/\s+/g, ' ').trim());
+  ok(us === '$1,299', `a whole dollar price reads "$1,299" (${us})`);
+
+  /* the structured data keeps its decimals */
   await page.goto(`${base}/products/mock-everyday-hoodie`, { waitUntil: 'load', timeout: 60000 });
   const ld = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].flatMap((s) => s.textContent.match(/"price"\s*:\s*"?[\d.]+"?/g) || []));
   ok(ld.length > 0 && ld.every((p) => /\.\d\d/.test(p)), `structured data (JSON-LD) prices lost their decimals or are missing: ${ld.join(', ')}`);
@@ -66,5 +85,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(failures ? `\n${failures} of ${checks} checks failed.` : `\nAll ${checks} checks passed (${trim ? 'trimmed' : 'default'} mode).`);
+console.log(failures ? `\n${failures} of ${checks} checks failed.` : `\nAll ${checks} checks passed.`);
 process.exit(failures ? 1 : 0);

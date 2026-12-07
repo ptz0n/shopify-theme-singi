@@ -132,21 +132,19 @@ The heading block (`blocks/heading.liquid`) offers `sm`, `md`, `lg`, `xl` sizes 
 
 ## Price formatting
 
-Prices are formatted with Shopify's money filters, so the currency, symbol, separators and position follow the store's currency format and the visitor's market. The setting **Hide .00 on whole prices** (Theme settings > Appearance, `price_trim_zeros`, off by default) switches every displayed price to `money_without_trailing_zeros`: $79.00 becomes $79, while $79.50 stays $79.50. It never rounds. It covers cards, the product page (including the price that updates when an option is chosen), the unit price, the cart and favorites.
+Prices are formatted with Shopify's `money_without_trailing_zeros` filter, so the currency, symbol, separators and position follow the store's currency format and the visitor's market, and a whole price shows no decimals: `$79.00` is `$79`, `13 601,00 kr` is `13 601 kr`. A price with cents keeps them (`$79.50`, `$1,234.05`), so it is never rounded and cents show exactly when they are needed to tell the price. There is no setting for it ([decision 054](decisions/054-whole-prices-show-no-decimals.md)): `.00` and `,00` only add noise.
 
-Where it applies, and what each place costs:
+Where it applies:
 
 | Place | File | Notes |
 | --- | --- | --- |
-| Current and compare-at price on cards, product page, search, favorites, recently viewed | `snippets/price.liquid` | One snippet, three branches. |
-| Price that updates when an option is chosen | `blocks/_variant-picker.liquid` (`data-price`) | Inline branch, not a snippet: it runs once per variant, so a render per variant would add cost. |
-| Unit price ("$78 / 100 ml") | `snippets/unit-price.liquid` | The same setting, so a unit price and its price never disagree. |
-| Cart line total and subtotal | `sections/main-cart.liquid` | |
+| Current and compare-at price on cards, product page, search, favorites, recently viewed | `snippets/price.liquid` | One snippet, three places. |
+| Price that updates when an option is chosen | `blocks/_variant-picker.liquid` (`data-price`) | Inline, not a snippet: it runs once per variant, so a render per variant would add cost. |
+| Unit price ("$78 / 100 ml") | `snippets/unit-price.liquid` | Trimmed too, so a unit price and its price never disagree. |
+| Cart line total and subtotal | `sections/main-cart.liquid`, `sections/cart-drawer.liquid` | |
 | Not affected | `snippets/meta-tags.liquid`, `schema-*`, `templates/gift_card.liquid` | Structured data keeps exact amounts; the gift card page is a customer facing exception. |
 
-Measured (`npm run perf:liquid`, median of 7): the product page renders in 32.5 ms and the 12 variant product in 39.8 ms with the branches in place, against 35.3 ms recorded before them. No JavaScript is involved.
-
-Two rules keep it consistent. Every displayed price that uses `| money` must sit beside a `settings.price_trim_zeros` test; `npm run check` fails otherwise. Structured data (`snippets/meta-tags.liquid`, `schema-*`) and the gift card page are exempt: search engines get the exact amount. `npm run test:price-format` checks both modes (`SINGI_TRIM=1` for the trimmed one).
+One rule keeps it consistent: a displayed price that uses plain `| money` fails `npm run check` (structured data and the gift card page are exempt: search engines get the exact amount). `npm run test:price-format` checks the main market, Sweden and Canada.
 
 ## Changing the look safely
 

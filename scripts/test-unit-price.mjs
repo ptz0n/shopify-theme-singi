@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Tests the unit price (snippets/unit-price.liquid) on the mock niche products in headless Chrome:
- * the text shown ("$78.00 / 100 ml"), the sentence for screen readers, a reference value of 1
+ * the text shown ("$78 / 100 ml"), the sentence for screen readers, a reference value of 1
  * left out, no unit price where none is set, that options carry the unit price only when it
  * differs from the current one, and that switching size updates it at once (before the server
  * answers) to the same text the server then returns.
@@ -27,10 +27,10 @@ const NBSP = ' ';
 /* product, option label index to click, expected visible text, expected screen reader sentence */
 const CASES = [
   ['mock-barrier-serum', 0, '$93.33 / 100 ml', '$93.33 per 100 ml'],
-  ['mock-barrier-serum', 1, '$78.00 / 100 ml', '$78.00 per 100 ml'],
-  ['mock-olive-oil', 1, '$32.00 / L', '$32.00 per L'],
-  ['mock-olive-oil', 0, '$24.00 / L', '$24.00 per L'],
-  ['mock-coffee-beans', 1, '$56.00 / kg', '$56.00 per kg'],
+  ['mock-barrier-serum', 1, '$78 / 100 ml', '$78 per 100 ml'],
+  ['mock-olive-oil', 1, '$32 / L', '$32 per L'],
+  ['mock-olive-oil', 0, '$24 / L', '$24 per L'],
+  ['mock-coffee-beans', 1, '$56 / kg', '$56 per kg'],
 ];
 
 const browser = signed(await puppeteer.launch({

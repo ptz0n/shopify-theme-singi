@@ -6,12 +6,13 @@ Code: `snippets/unit-price.liquid`, `blocks/_product-price.liquid`, `blocks/_var
 
 ## Context
 
-A unit price ("$78.00 per 100 ml") lets shoppers compare sizes, and is required in some markets. The merchant sets it per variant in the admin. Two problems showed up: Shopify's formatting filter produces `$78.00/100ml` and cannot be spaced, and the unit price only changed after the server answered (about 490 ms), while the price itself changed in about 25 ms.
+A unit price ("$78 per 100 ml") lets shoppers compare sizes, and is required in some markets. The merchant sets it per variant in the admin. Two problems showed up: Shopify's formatting filter produces `$78.00/100ml` and cannot be spaced, and the unit price only changed after the server answered (about 490 ms), while the price itself changed in about 25 ms.
 
 ## Decision
 
-- **The theme formats it:** the price in the store's money format, then ` / `, then the reference amount and unit: `$78.00 / 100 ml`. Spaces are non-breaking, so the phrase never wraps in the middle.
-- **A reference value of 1 is left out** (`$24.00 / L`, not `/ 1 L`). Units use the usual symbols: `L` for litres (Shopify returns `l`), `m²`, `m³`, `ft²`, `yd²`, `fl oz`.
+- **The theme formats it:** the price in the store's money format, then ` / `, then the reference amount and unit: `$78 / 100 ml`. Spaces are non-breaking, so the phrase never wraps in the middle.
+- **Whole amounts show no decimals** (`$78`, `$32 / L`; an amount with cents keeps them), the same as every other price: [decision 054](054-whole-prices-show-no-decimals.md).
+- **A reference value of 1 is left out** (`$24 / L`, not `/ 1 L`). Units use the usual symbols: `L` for litres (Shopify returns `l`), `m²`, `m³`, `ft²`, `yd²`, `fl oz`.
 - **Screen readers get a sentence, not a slash.** The slash text is `aria-hidden`, and a visually hidden sentence from one translated string (`products.unit_price_per`, for example "{{ price }} per {{ reference }}") is read instead. It is a full template, not a bare word, so each language keeps its own word order.
 - **An option carries the unit price of the variant it selects only when that differs from the current variant's** (`data-unit-price`, `data-unit-label`; absent means unchanged), so `assets/product-form.js` updates it in the same instant as the price. The server response then confirms the same text. An option that cannot change the unit price (the grind of a coffee, whose size is the same) carries nothing.
 - **Nothing renders unless the variant has a unit price.** Shopify only exposes the measurement to Liquid when the variant also has "show unit price" set.
@@ -28,7 +29,7 @@ A unit price ("$78.00 per 100 ml") lets shoppers compare sizes, and is required 
 
 | Alternative | Why not |
 | --- | --- |
-| Shopify's `unit_price_with_measurement` filter | Output is `$78.00/100ml`: no spaces, no way to give screen readers a sentence. |
+| Shopify's `unit_price_with_measurement` filter | Output is `$78/100ml`: no spaces, no way to give screen readers a sentence. |
 | A bare translated word "per" before the reference | Wrong word order in postposition languages. |
 | Waiting for the server to render the unit price | About 490 ms behind the price; measured. |
 | Rendering every variant's unit price hidden in the page | More markup per variant, and the option already has a place to carry it. |
