@@ -9,7 +9,8 @@ Run these before you say a task is done, and report the output honestly:
 ```bash
 npm run check    # shopify theme check + scripts/check.mjs repo rules + oxlint (JavaScript) + Prettier format check (npm run format fixes it) + tsc
 npm run docs     # regenerate docs/reference/*.md when you changed LiquidDoc or schema
-npm run test:all # every browser test in parallel against npm run dev (about two minutes); or npm run test:<name> for one
+npm run test:changed # while you work: only the tests the changed files can affect (25 s to about 90 s for a typical change); add -- --keep in a loop
+npm run test:all # every browser test in parallel against npm run dev (7 to 15 minutes): before a push; or npm run test:<name> for one
 npm run screenshots # after any change to what the theme looks like: it retakes ALL the images in docs/images/ (never a few) and sets up the dev theme itself; npm run check warns while they are stale
 ```
 

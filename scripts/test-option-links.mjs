@@ -11,7 +11,9 @@
  *   npm run test:option-links    (in another)
  *
  * Needs the mock products (npm run mock:apply) and the app token in .env. mock-classic-tee carries the tags Color:Black, Color:Off-white,
- * Color:Moss, Size:S, Size:M and Size:L (mock-data.mjs); the test adds any that are missing for the run and removes only those it added.
+ * Color:Moss, Size:S, Size:M and Size:L (mock-data.mjs); the test adds any that are missing for the run and removes only those it added, and
+ * never removes or swaps the tee's tags otherwise: that leaves Shopify's collection tag list stale for many minutes and test:tag-filters reads it.
+ * The hyphen-form tag is tried on mock-everyday-hoodie, which has no tags, and removed again.
  */
 import { admin } from './lib/admin.mjs';
 
@@ -56,6 +58,8 @@ const ADD = `mutation($id: ID!, $tags: [String!]!) { tagsAdd(id: $id, tags: $tag
 const REMOVE = `mutation($id: ID!, $tags: [String!]!) { tagsRemove(id: $id, tags: $tags) { userErrors { message } } }`;
 
 let product;
+let second;
+let hoodieTag;
 let added = [];
 try {
   ({ productByIdentifier: product } = await admin(QUERY, { handle: HANDLE }));
@@ -85,17 +89,6 @@ try {
     `Color follows the selected variant (${swapped?.[2]} against ${want})`,
   );
 
-  /* a value without its tag has no row */
-  await admin(REMOVE, { id: product.id, tags: ['Size:S', 'Size:M', 'Size:L'] });
-  let noSize = [];
-  for (let i = 0; i < 10; i += 1) {
-    noSize = rows(await get(`/products/${HANDLE}`));
-    if (!noSize.some((r) => r.label === 'Size')) break;
-    await sleep(2000);
-  }
-  ok(!noSize.some((r) => r.label === 'Size') && noSize.some((r) => r.label === 'Color'), 'Size has no tag, so no row; Color keeps its row');
-  await admin(ADD, { id: product.id, tags: ['Size:S', 'Size:M', 'Size:L'] });
-
   /* the lists */
   const one = await listed(color[1], HANDLE);
   ok(one.includes(`href="/products/${HANDLE}`), 'the tag list contains the product');
@@ -109,37 +102,38 @@ try {
   const missing = await fetch(`${base}${color[1]}+size-xl`, { redirect: 'manual' });
   ok(missing.status >= 300 && missing.status < 400, `a combination the product does not have redirects instead of listing it (${missing.status})`);
 
-  /* a tag written in the hyphen form (color-black) is the same tag path as Color:Black: Shopify slugifies the colon to a hyphen */
-  const shown = color[2];
-  const written = `color-${shown.toLowerCase().replace(/\s+/g, '-')}`;
-  const slug = written;
-  const colonForm = `Color:${shown}`;
-  await admin(REMOVE, { id: product.id, tags: [colonForm] });
-  await admin(ADD, { id: product.id, tags: [written] });
-  try {
-    let colon;
-    for (let i = 0; i < 10; i += 1) {
-      colon = link(rows(await get(`/products/${HANDLE}`)).find((r) => r.label === 'Color'));
-      if (colon) break;
-      await sleep(2000);
-    }
-    ok(colon?.[1] === `/collections/all/${slug}`, `the tag ${written} gives the row and the address ${slug} (${colon?.[1]})`);
-    const colonList = await listed(`/collections/all/${slug}`, HANDLE);
-    ok(colonList.includes(`href="/products/${HANDLE}`), `/collections/all/${slug} lists the product tagged ${written}`);
-  } finally {
-    await admin(REMOVE, { id: product.id, tags: [written] });
-    await admin(ADD, { id: product.id, tags: [colonForm] });
-  }
-
-  /* a product without the tags has no row */
+  /* a product without the tags has no option rows: a value without its tag has no row (the hoodie has a Size option and no tags) */
   const hoodie = rows(await get('/products/mock-everyday-hoodie'));
   ok(!hoodie.some((r) => ['Color', 'Size'].includes(r.label)), 'a product without those tags has no option rows');
+
+  /* a tag written in the hyphen form (size-m) is the same tag path as Color:Black: Shopify slugifies the colon to a hyphen.
+     This runs on the hoodie, never on the tee: removing and adding the tee's tags leaves Shopify's collection tag list stale for many minutes, and test:tag-filters reads it. */
+  ({ productByIdentifier: second } = await admin(QUERY, { handle: 'mock-everyday-hoodie' }));
+  const variant = second.variants.nodes[0];
+  const option2 = variant.selectedOptions[0];
+  const shown2 = option2?.value;
+  ok(Boolean(shown2), 'the hoodie has an option to tag');
+  if (shown2) {
+    const written = `${option2.name}-${shown2}`.toLowerCase().replace(/\s+/g, '-');
+    hoodieTag = written;
+    await admin(ADD, { id: second.id, tags: [written] });
+    let hyphen;
+    for (let i = 0; i < 10; i += 1) {
+      hyphen = link(rows(await get(`/products/mock-everyday-hoodie?variant=${variant.legacyResourceId}`)).find((r) => r.label === option2.name));
+      if (hyphen) break;
+      await sleep(2000);
+    }
+    ok(hyphen?.[1] === `/collections/all/${written}`, `the tag ${written} gives the row and the address ${written} (${hyphen?.[1]})`);
+    const hyphenList = await listed(`/collections/all/${written}`, 'mock-everyday-hoodie');
+    ok(hyphenList.includes('href="/products/mock-everyday-hoodie'), `/collections/all/${written} lists the product tagged ${written}`);
+  }
 } catch (error) {
   failures += 1;
   console.log(`  FAIL  ${error.message}`);
 } finally {
   /* put the tags back as they were */
   if (product && added.length) await admin(REMOVE, { id: product.id, tags: added }).catch(() => {});
+  if (second && hoodieTag) await admin(REMOVE, { id: second.id, tags: [hoodieTag] }).catch(() => {});
 }
 console.log(failures ? `\n${failures} of ${checks} checks failed.` : `\nAll ${checks} checks passed.`);
 process.exit(failures ? 1 : 0);

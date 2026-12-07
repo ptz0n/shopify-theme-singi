@@ -85,6 +85,7 @@ const REMOVE = 'mutation($id: ID!, $tags: [String!]!) { tagsRemove(id: $id, tags
 
 let product;
 let addedTags = [];
+let kick;
 let createdEntries = [];
 let createdPages = [];
 try {
@@ -92,7 +93,11 @@ try {
   await defineDefinition({ apply: true, type: PAGE_TYPE });
   ({ productByIdentifier: product } = await admin(QUERY, { handle: HANDLE }));
   addedTags = TAGS.filter((t) => !product.tags.includes(t));
-  if (addedTags.length) await admin(ADD, { id: product.id, tags: addedTags });
+  /* Shopify refreshes a collection's tag list when a tag that did not exist before appears, and otherwise can leave it stale for a long time (a group of
+     tags that were all there already, removed and added again by another test, was missing for 16 minutes). A throwaway tag, new on every run and without a
+     colon (so it is no filter group), starts the refresh; it is removed at the end. */
+  kick = `kick-${Date.now()}`;
+  await admin(ADD, { id: product.id, tags: [...addedTags, kick] });
   const existing = (await listEntries(TYPE)).map((e) => e.handle);
   createdEntries = ENTRIES.filter((e) => !existing.includes(e.handle)).map((e) => e.handle);
   for (const entry of ENTRIES) await upsertEntry(entry);
@@ -240,7 +245,7 @@ try {
 } finally {
   /* take away what the run added */
   try {
-    if (product && addedTags.length) await admin(REMOVE, { id: product.id, tags: addedTags });
+    if (product && (addedTags.length || kick)) await admin(REMOVE, { id: product.id, tags: [...addedTags, ...(kick ? [kick] : [])] });
     for (const e of await listEntries(TYPE)) if (createdEntries.includes(e.handle)) await deleteEntry(e.id);
     for (const e of await listEntries(PAGE_TYPE)) if (createdPages.includes(e.handle)) await deleteEntry(e.id);
   } catch (error) {

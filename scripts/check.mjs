@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { brotliCompressSync } from 'node:zlib';
 import { visualHash } from './lib/visual-hash.mjs';
 import { build as consentStrings } from './lib/consent-strings.mjs';
+import { unknownNames } from './test-map.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const errors = [];
@@ -194,6 +195,15 @@ for (const file of liquidFiles) {
     .forEach((line, i) => {
       if (/\|\s*money\b(?!_)/.test(line)) fail(file, 'a price is formatted with | money: use | money_without_trailing_zeros (whole prices show no decimals)', i + 1);
     });
+}
+
+// scripts/test-map.mjs (which tests cover which files, for npm run test:changed) must only name tests that exist, and every test must have a script file.
+{
+  const packageScripts = JSON.parse(read('package.json')).scripts;
+  const tests = Object.keys(packageScripts)
+    .filter((key) => key.startsWith('test:') && key !== 'test:all' && key !== 'test:changed')
+    .map((key) => key.slice(5));
+  for (const name of unknownNames(tests)) fail('scripts/test-map.mjs', `names the test "${name}", which is not a test:${name} script in package.json`);
 }
 
 // templates/page.styleguide.json (the component library), templates/page.blocks.json (content blocks on one page, for tests) and templates/product.demo.json (labels bound to the mock catalog's metafields, see docs/mock-catalog.md) are developer-only

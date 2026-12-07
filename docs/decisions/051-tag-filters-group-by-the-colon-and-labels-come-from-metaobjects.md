@@ -60,6 +60,7 @@ Research on the dev store (2026-11-25 and 26):
 - **A handle with digits first** (`123456-color-black`) is accepted by Shopify.
 - **The dev store keeps Shopify's automatic hreflang on,** so the test checks the alternates as data and cannot show a language missing from the head.
 - **The dev proxy hides the cost of the old loop:** 101 entries took 0.65 s against 0.64 s with none, which says the proxy dominates, not that the loop was cheap.
+- **A stale tag list is refreshed by a new tag** (decision 055): the test adds a throwaway tag per run instead of waiting for Shopify, which turned a 500 s test into 19 s.
 
 ## Trade-offs we accept
 
