@@ -76,7 +76,11 @@ attribute across the full column: the name at the start, the value at the
 end (logical, so it mirrors in right-to-left), with the same line dividers and
 padding as a table in prose content (.prose th, td in base.css). The product type
 links to Shopify's built-in type collection (url_for_type), and a linked row is
-tappable across its full width. Private to product sections.
+tappable across its full width. Each option whose selected value is also a product tag
+(<option>-<value> or <option>:<value>, for example color-black or Color:Black, any case) is a row too, showing that value as a link
+to the all-products list for the tag, /collections/all/color-black (decision 050); Shopify lists
+tags joined with + (color-black+size-m) the same way. A value without its tag has no row, so no
+link leads to an empty list. Private to product sections.
 
 _No settings._
 

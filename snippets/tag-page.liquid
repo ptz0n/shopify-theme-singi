@@ -1,0 +1,40 @@
+{% doc %}
+  The SEO text of the page being shown, when it is a collection page filtered by tags that a merchant optimized for this language
+  (decision 051). The entry of the metaobject tag_page is read by its handle, the collection's id and the sorted tag slugs joined by
+  hyphens (123456-color-black-size-m; all-color-black for /collections/all), so there is one lookup and no loop over entries; the id
+  is the same in every language, where the collection's handle may be translated. The handle is kept by `npm run tags -- sync`, which also
+  writes the entry's alternates: the address of the page in every language that has the SEO text. The page counts as optimized only when its own
+  address is among them, and that is also what makes it indexable and what hreflang prints.
+
+  Outputs title, description, the path from the collection on (color-black+size-m, sorted like Shopify sorts it) and the entry's handle,
+  separated by ~|~, or nothing: no tags, no entry, no title, or this language is not among the alternates.
+
+  @example
+  {%- capture tag_page -%}{%- render 'tag-page' -%}{%- endcapture -%}
+{% enddoc %}
+
+{%- liquid
+  if current_tags.size > 0
+    assign slugs = ''
+    for tag in current_tags limit: 6
+      assign tag_slug = tag | handleize
+      assign slugs = slugs | append: tag_slug | append: '+'
+    endfor
+    assign sorted = slugs | remove_last: '+' | split: '+' | sort
+    assign page_path = sorted | join: '+'
+    assign collection_key = collection.id | default: collection.handle
+    assign sorted_slugs = sorted | join: '-'
+    assign entry_handle = collection_key | append: '-' | append: sorted_slugs
+    assign entry = shop.metaobjects.tag_page[entry_handle]
+    assign entry_title = entry.title.value | strip
+    if entry_title != blank
+      assign own_path = collection.url | append: '/' | append: page_path
+      for alternate in entry.alternates.value limit: 24
+        if alternate.url contains own_path
+          echo entry_title | append: '~|~' | append: entry.description.value | append: '~|~' | append: page_path | append: '~|~' | append: entry_handle
+          break
+        endif
+      endfor
+    endif
+  endif
+-%}

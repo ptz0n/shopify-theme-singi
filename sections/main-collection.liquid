@@ -8,12 +8,36 @@
   `paginate` caps how many products are fetched; keep per_page modest.
 {% endcomment %}
 
+{%- comment -%}
+  A tag page (/collections/bags/color-black) with an optimized entry of the metaobject tag_page for that collection and these tags is headed by that title, with the
+  entry's description as its introduction (decision 051). It never opens on the collection's image: the image's title is the collection's.
+{%- endcomment -%}
+{%- liquid
+  assign page_heading = collection.title
+  assign page_intro = collection.description
+  assign has_hero = false
+  if collection.image != blank and current_tags == blank
+    assign has_hero = true
+  endif
+  if current_tags.size > 0
+    capture tag_page
+      render 'tag-page'
+    endcapture
+    if tag_page != blank
+      assign tag_parts = tag_page | split: '~|~'
+      assign page_heading = tag_parts[0] | strip
+      if tag_parts[1] != blank
+        assign page_intro = tag_parts[1] | escape | newline_to_br
+      endif
+    endif
+  endif
+-%}
 {%- paginate collection.products by section.settings.per_page -%}
   {%- comment -%}
     A collection with an image opens on it: the breadcrumbs, then the image behind the title (the page's h1). Without an image the page is
     unchanged. `section.index > 1` and not `== 1` (nil in the editor): the image is the LCP candidate only as the first section.
   {%- endcomment -%}
-  {%- if collection.image != blank -%}
+  {%- if has_hero -%}
     {%- assign hero_first = true -%}
     {%- if section.index > 1 -%}
       {%- assign hero_first = false -%}
@@ -24,18 +48,18 @@
     {%- endif -%}
     {%- render 'collection-hero', collection: collection, priority: hero_first -%}
   {%- endif -%}
-  <div class="container section{% if collection.image != blank %} collection__body{% endif %}">
-    {%- if collection.image == blank -%}
+  <div class="container section{% if has_hero %} collection__body{% endif %}">
+    {%- unless has_hero -%}
       {%- render 'breadcrumbs', kind: 'collection' -%}
-    {%- endif -%}
+    {%- endunless -%}
 
-    {%- if collection.image == blank or collection.description != blank -%}
+    {%- if has_hero == false or page_intro != blank -%}
       <header class="collection__head stack">
-        {%- if collection.image == blank -%}
-          <h1>{{ collection.title }}</h1>
-        {%- endif -%}
-        {%- if collection.description != blank -%}
-          <div class="prose muted">{{ collection.description }}</div>
+        {%- unless has_hero -%}
+          <h1>{{ page_heading }}</h1>
+        {%- endunless -%}
+        {%- if page_intro != blank -%}
+          <div class="prose muted">{{ page_intro }}</div>
         {%- endif -%}
       </header>
     {%- endif -%}
@@ -44,7 +68,7 @@
       {%- if collection.products_count > 0 -%}{%- render 'view-toggle' -%}{%- endif -%}
       <facets-form class="collection" data-section-id="{{ section.id }}">
         {%- capture count_text -%}{{ 'collection.product_count' | t: count: collection.products_count }}{%- endcapture -%}
-        {%- render 'facets', source: collection, action: collection.url, clear_url: collection.url, count: count_text -%}
+        {%- render 'facets', source: collection, action: collection.url, clear_url: collection.url, count: count_text, tags: true -%}
 
         {%- if collection.products.size > 0 -%}
           <ul class="product-grid" role="list" data-show-more-list>

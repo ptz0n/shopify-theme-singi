@@ -1,0 +1,98 @@
+{% doc %}
+  The collection's tag filters: one group per tag prefix, from the tags written as Group:Value (Color:Black, Strap material:Leather;
+  the text before the first colon is the group, so a group may have several words). Each value is a plain link to the tag's list
+  (/collections/all/color-black), with the tag added to the ones already chosen joined by +, or removed when it is chosen; one value
+  per group at a time, so choosing another colour replaces the colour. Labels and swatches come from the metaobject tag (the
+  entry's handle is the slug: color labels the group, color-black the value); without an entry the text is shown as typed. Tags with
+  no colon are not shown. Renders nothing when no tag has a colon. Must sit inside the facets bar of snippets/facets.liquid.
+
+  @param {object} source - the collection (has all_tags and url)
+
+  @example
+  {% render 'tag-facets', source: collection %}
+{% enddoc %}
+
+{%- liquid
+  assign previous = ''
+  assign group_open = false
+  for tag in source.all_tags limit: 250
+    unless tag contains ':'
+      continue
+    endunless
+    assign parts = tag | split: ':'
+    assign group = parts[0] | strip
+    assign value = tag | remove_first: parts[0] | remove_first: ':' | strip
+    if group == blank or value == blank
+      continue
+    endif
+    assign group_handle = group | handleize
+    if group_handle != previous
+      if group_open
+        echo '</ul></div></details>'
+      endif
+      assign previous = group_handle
+      assign group_open = true
+      assign group_entry = shop.metaobjects.tag[group_handle]
+      assign group_label = group_entry.label.value | default: group
+      assign others = ''
+      assign group_active = false
+      for chosen in current_tags limit: 8
+        assign chosen_group = chosen | split: ':' | first | strip | handleize
+        if chosen contains ':' and chosen_group == group_handle
+          assign group_active = true
+        else
+          assign chosen_handle = chosen | handleize
+          assign others = others | append: chosen_handle | append: '+'
+        endif
+      endfor
+      assign group_text = group_label | escape
+      echo '<details class="facet" name="facets" id="facet-tag-' | append: group_handle | append: '"><summary>' | append: group_text
+      if group_active
+        echo ' <span class="facet__count mono">(1)</span>'
+      endif
+      echo '</summary><div class="facet__body"><ul role="list">'
+    endif
+    assign tag_handle = tag | handleize
+    assign entry = shop.metaobjects.tag[tag_handle]
+    assign label = entry.label.value | default: value
+    assign swatch = entry.swatch.value
+    assign chosen_now = false
+    if current_tags contains tag
+      assign chosen_now = true
+    endif
+    if chosen_now
+      assign path = others | remove_last: '+'
+    else
+      assign path = others | append: tag_handle
+    endif
+    assign href = source.url
+    if path != blank
+      assign href = source.url | append: '/' | append: path
+    endif
+    assign href_text = href | escape
+    assign label_text = label | escape
+    echo '<li><a class="facet__value facet__tag" href="' | append: href_text | append: '"'
+    if chosen_now
+      echo ' aria-current="true"'
+    endif
+    echo '>'
+    if swatch != blank
+      assign swatch_text = swatch | escape
+      echo '<span class="facet__swatch" aria-hidden="true" style="background: ' | append: swatch_text | append: '"></span>'
+    endif
+    echo '<span>' | append: label_text | append: '</span></a></li>'
+  endfor
+  if group_open
+    echo '</ul></div></details>'
+  endif
+-%}
+
+{% stylesheet %}
+  /* A tag value is a link, drawn like the checkbox rows beside it: a small box that fills when the value is the chosen one. */
+  .facet__tag { text-decoration: none; color: inherit; }
+  .facet__tag::before { content: ''; flex: none; width: 1.125rem; height: 1.125rem; border: 1px solid var(--color-control); border-radius: 50%; }
+  .facet__tag[aria-current] { font-weight: var(--font-weight-strong, 600); }
+  .facet__tag[aria-current]::before { background: radial-gradient(circle, var(--color-fg) 45%, transparent 50%); border-color: var(--color-fg); }
+  .facet__tag:hover::before { border-color: var(--color-fg); }
+  .facet__swatch { flex: none; width: 1rem; height: 1rem; border-radius: 50%; border: 1px solid var(--color-border); }
+{% endstylesheet %}

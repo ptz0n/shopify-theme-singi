@@ -9,11 +9,17 @@
   @param {string} [q] - search terms, kept as a hidden field on the search page
   @param {boolean} [type_filter] - add the result-type filter (products, articles, pages), search page only
   @param {string} [current_type] - the type now filtered on
+  @param {boolean} [tags] - add the tag filters (tags written Group:Value), collection page only
   @param {string} [count] - the translated result count, for example "13 products". Shown on the filter bar's line, or on its own line when the page has no bar. It is the live region the route announcer reads (class collection__count).
 {% enddoc %}
 
 {%- assign has_bar = false -%}
 {%- if source.filters.size > 0 or source.sort_options.size > 1 or type_filter -%}{%- assign has_bar = true -%}{%- endif -%}
+{%- assign tag_text = '' -%}
+{%- if tags -%}
+  {%- assign tag_text = source.all_tags | join: '~' -%}
+  {%- if tag_text contains ':' -%}{%- assign has_bar = true -%}{%- endif -%}
+{%- endif -%}
 {%- if has_bar -%}
   <form class="facets" data-facets action="{{ action }}" method="get">
     {%- if q != blank -%}<input type="hidden" name="q" value="{{ q | escape }}">{%- endif -%}
@@ -121,6 +127,9 @@
           </div>
         </details>
       {%- endfor -%}
+      {%- if tags and tag_text contains ':' -%}
+        {%- render 'tag-facets', source: source -%}
+      {%- endif -%}
       {%- if count != blank -%}
         <p class="mono muted collection__count facets__count" role="status">{{ count }}</p>
       {%- endif -%}
@@ -162,6 +171,7 @@
 {%- for filter in source.filters -%}
   {%- if filter.active_values.size > 0 or filter.min_value.value or filter.max_value.value -%}{%- assign active = true -%}{%- endif -%}
 {%- endfor -%}
+{%- if tags and current_tags.size > 0 -%}{%- assign active = true -%}{%- endif -%}
 {%- if active -%}
   <ul class="chips" role="list">
     {%- for filter in source.filters -%}
@@ -176,6 +186,9 @@
         </li>
       {%- endif -%}
     {%- endfor -%}
+    {%- if tags -%}
+      {%- render 'tag-chips', source: source -%}
+    {%- endif -%}
     <li>
       <a class="chip" data-facet-link href="{{ clear_url }}">{{ 'collection.clear_all' | t }}</a>
     </li>

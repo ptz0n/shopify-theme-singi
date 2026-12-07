@@ -16,7 +16,7 @@ All head metadata comes from `snippets/meta-tags.liquid`, rendered first in `lay
 | `robots` | `noindex, follow` on search results. Everything else is indexable. |
 | Favicon | `settings.favicon` as a 48px PNG. |
 | `hreflang` | Only the explicit alternates of the page's `singi.alternates` metafield; Shopify prints its own for one store's languages and markets. See [i18n.md](i18n.md#hreflang-and-locale-metadata) and [multi-store.md](multi-store.md). |
-| Open Graph | site name, url, title, type (`website`, `product`, `article`), description, locale, and image (https, 1200px wide, alt) when `page_image` exists. |
+| Open Graph | site name, url, title, type (`website`, `product`, `article`), description, locale, and image (https, 1200px wide, alt) when `page_image` exists. A product with a Shopify-hosted video also gets `og:video` (with `secure_url`, `type`, `width`, `height`): its first hosted video as one mp4, the largest up to 1280px wide, or without one its first YouTube or Vimeo video as an embed player ([decision 049](decisions/049-og-video-is-the-products-first-hosted-video-as-one-mp4.md)). |
 | Twitter | `summary_large_image` with an image, otherwise `summary`; title and description. |
 | Product price meta | `product:price:amount` and `product:price:currency` on product pages. |
 

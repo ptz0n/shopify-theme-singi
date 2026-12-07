@@ -177,6 +177,7 @@ inside <facets-form> (assets/facets.js), which swaps the results in place.
 | `q` | `string` | no | search terms, kept as a hidden field on the search page |
 | `type_filter` | `boolean` | no | add the result-type filter (products, articles, pages), search page only |
 | `current_type` | `string` | no | the type now filtered on |
+| `tags` | `boolean` | no | add the tag filters (tags written Group:Value), collection page only |
 | `count` | `string` | no | the translated result count, for example "13 products". Shown on the filter bar's line, or on its own line when the page has no bar. It is the live region the route announcer reads (class collection__count). |
 
 ## icon
@@ -692,6 +693,58 @@ captured into a style attribute. Used by blocks/_color-siblings.liquid.
 
 ```liquid
 {% render 'swatch-background', colors: product.metafields.singi.color.value %}
+```
+
+## tag-chips
+
+File: `snippets/tag-chips.liquid`
+
+The chips of the chosen tags (Group:Value) of a collection page: "Colour: Black", a link that removes that tag and keeps the others.
+Labels as in snippets/tag-facets.liquid. A tag with no colon shows as typed. Renders list items; place inside the chips list.
+
+| Param | Type | Required | Description |
+| --- | --- | --- | --- |
+| `source` | `object` | yes | the collection (has url) |
+
+```liquid
+{% render 'tag-chips', source: collection %}
+```
+
+## tag-facets
+
+File: `snippets/tag-facets.liquid`
+
+The collection's tag filters: one group per tag prefix, from the tags written as Group:Value (Color:Black, Strap material:Leather;
+the text before the first colon is the group, so a group may have several words). Each value is a plain link to the tag's list
+(/collections/all/color-black), with the tag added to the ones already chosen joined by +, or removed when it is chosen; one value
+per group at a time, so choosing another colour replaces the colour. Labels and swatches come from the metaobject tag (the
+entry's handle is the slug: color labels the group, color-black the value); without an entry the text is shown as typed. Tags with
+no colon are not shown. Renders nothing when no tag has a colon. Must sit inside the facets bar of snippets/facets.liquid.
+
+| Param | Type | Required | Description |
+| --- | --- | --- | --- |
+| `source` | `object` | yes | the collection (has all_tags and url) |
+
+```liquid
+{% render 'tag-facets', source: collection %}
+```
+
+## tag-page
+
+File: `snippets/tag-page.liquid`
+
+The SEO text of the page being shown, when it is a collection page filtered by tags that a merchant optimized for this language
+(decision 051). The entry of the metaobject tag_page is read by its handle, the collection's id and the sorted tag slugs joined by
+hyphens (123456-color-black-size-m; all-color-black for /collections/all), so there is one lookup and no loop over entries; the id
+is the same in every language, where the collection's handle may be translated. The handle is kept by `npm run tags -- sync`, which also
+writes the entry's alternates: the address of the page in every language that has the SEO text. The page counts as optimized only when its own
+address is among them, and that is also what makes it indexable and what hreflang prints.
+
+Outputs title, description, the path from the collection on (color-black+size-m, sorted like Shopify sorts it) and the entry's handle,
+separated by ~|~, or nothing: no tags, no entry, no title, or this language is not among the alternates.
+
+```liquid
+{%- capture tag_page -%}{%- render 'tag-page' -%}{%- endcapture -%}
 ```
 
 ## theme-init

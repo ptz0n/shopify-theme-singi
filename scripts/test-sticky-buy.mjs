@@ -70,7 +70,8 @@ const scrollToFooter = (page) => page.evaluate(() => scrollTo({ top: document.do
 try {
   {
     const page = await browser.newPage();
-    await page.setViewport({ width: 1200, height: 500 });
+    /* wide and tall enough that the gallery is taller than the details column (the tee's option rows made it about 900px): a column the gallery cannot outgrow never sticks */
+    await page.setViewport({ width: 1600, height: 700 });
     await page.goto(`${base}/products/mock-classic-tee`, { waitUntil: 'load', timeout: 60000 });
     await scrollPastBuy(page);
     await sleep(500);

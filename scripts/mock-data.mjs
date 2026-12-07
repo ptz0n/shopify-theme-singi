@@ -18,7 +18,7 @@ const withOptions = (options) => options;
 export const PRODUCTS = [
   {
     handle: 'mock-classic-tee',
-    tags: ['badge-mock-nope'],
+    tags: ['badge-mock-nope', 'Color:Black', 'Color:Off-white', 'Color:Moss', 'Size:S', 'Size:M', 'Size:L'],
     title: 'Classic Tee',
     type: 'Tops',
     vendor: 'Singi',

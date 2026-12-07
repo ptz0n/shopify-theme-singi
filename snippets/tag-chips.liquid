@@ -1,0 +1,39 @@
+{% doc %}
+  The chips of the chosen tags (Group:Value) of a collection page: "Colour: Black", a link that removes that tag and keeps the others.
+  Labels as in snippets/tag-facets.liquid. A tag with no colon shows as typed. Renders list items; place inside the chips list.
+
+  @param {object} source - the collection (has url)
+
+  @example
+  {% render 'tag-chips', source: collection %}
+{% enddoc %}
+
+{%- for chosen in current_tags limit: 8 -%}
+  {%- liquid
+    assign chosen_handle = chosen | handleize
+    assign rest = ''
+    for other in current_tags limit: 8
+      if other != chosen
+        assign other_handle = other | handleize
+        assign rest = rest | append: other_handle | append: '+'
+      endif
+    endfor
+    assign rest = rest | remove_last: '+'
+    assign href = source.url
+    if rest != blank
+      assign href = source.url | append: '/' | append: rest
+    endif
+    assign text = chosen
+    if chosen contains ':'
+      assign group = chosen | split: ':' | first | strip
+      assign value = chosen | remove_first: group | remove_first: ':' | strip
+      assign group_handle = group | handleize
+      assign group_label = shop.metaobjects.tag[group_handle].label.value | default: group
+      assign value_label = shop.metaobjects.tag[chosen_handle].label.value | default: value
+      assign text = group_label | append: ': ' | append: value_label
+    endif
+  -%}
+  <li>
+    <a class="chip" data-facet-link href="{{ href }}">{{ text }} &times;</a>
+  </li>
+{%- endfor -%}
