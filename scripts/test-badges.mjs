@@ -114,7 +114,7 @@ try {
   }
   /* on the product page each badge links to the products with its tag, nofollow; a card's badge is not a link */
   await page.goto(`${base}/products/mock-card-video`, { waitUntil: 'load', timeout: 60000 });
-  const links = await page.evaluate(() => [...document.querySelectorAll('.product__badges a.badge-label')].map((a) => { const r = a.getBoundingClientRect(); const hit = getComputedStyle(a, '::after'); return { text: a.textContent.trim(), href: new URL(a.href).pathname, rel: a.getAttribute('rel'), hit: Math.round(parseFloat(hit.height)) }; }));
+  const links = await page.evaluate(() => [...document.querySelectorAll('.product__badges a.badge-label')].map((a) => { const hit = getComputedStyle(a, '::after'); return { text: a.textContent.trim(), href: new URL(a.href).pathname, rel: a.getAttribute('rel'), hit: Math.round(parseFloat(hit.height)) }; }));
   ok(JSON.stringify(links.map((l) => [l.text, l.href, l.rel])) === JSON.stringify([['Under 500 g', '/collections/all/badge-mock-ultralight', 'nofollow'], ['New', '/collections/all/new', 'nofollow']]), `product page: each badge is a nofollow link to /collections/all/<its tag>, the tag new before badge-new (${JSON.stringify(links)})`);
   ok(links.every((l) => l.hit >= 44), `product page: each badge link has a target of at least 44px (${links.map((l) => l.hit)})`);
   const clicked = await page.evaluate(() => { const a = document.querySelector('.product__badges a.badge-label'); const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; });

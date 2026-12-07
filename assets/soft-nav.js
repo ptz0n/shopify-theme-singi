@@ -123,7 +123,7 @@ const updateNavState = () => {
   }
   try {
     document.getElementById('site-nav')?.hidePopover();
-  } catch (e) {}
+  } catch {}
 };
 
 /** @param {Document} doc @param {number | undefined} scrollY @param {string} hash */

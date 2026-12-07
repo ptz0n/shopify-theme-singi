@@ -258,7 +258,7 @@ try {
     await page.close();
     const originalCountry = region.countries?.find(([, selected]) => selected)?.[0];
     /* changed: the answer is recorded first, then the localization form is posted with the new country and this page as return_to */
-    for (const [kind, expected] of [['accept', all(true)], ['reject', all(false)]]) {
+    for (const [kind] of [['accept', all(true)], ['reject', all(false)]]) {
       page = await open();
       await shown(page);
       const other = await page.evaluate(() => [...document.querySelector('select[name="country_code"]').options].find((o) => !o.selected).value);

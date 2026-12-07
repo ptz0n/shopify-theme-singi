@@ -15,6 +15,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 
 const root = new URL('..', import.meta.url).pathname;
+// oxlint-disable-next-line no-control-regex -- strips ANSI colour codes, the escape character is the point
 const clean = (text) => text.replace(/\x1b\[[0-9;]*m/g, '');
 const secret = /password|token|shptka_|shpat_/i;
 

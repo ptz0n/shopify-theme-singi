@@ -1,0 +1,8 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [],
+  "categories": { "correctness": "error" },
+  "env": { "browser": true, "node": true, "es2022": true },
+  "rules": { "no-unused-vars": "error", "eqeqeq": "error", "no-empty": ["error", { "allowEmptyCatch": true }] },
+  "ignorePatterns": ["node_modules", "docs", "assets/*.min.js"]
+}

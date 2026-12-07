@@ -9,7 +9,7 @@ Size in bytes (before Shopify's CDN compression) and where each asset is referen
 | `assets/announcement-bar.js` | 521 | `sections/announcement-bar.liquid`, `sections/store-bar.liquid` |
 | `assets/base.css` | 12061 | `layout/password.liquid`, `layout/theme.liquid`, `templates/gift_card.liquid` |
 | `assets/card-video.js` | 1425 | `layout/theme.liquid` |
-| `assets/cart-drawer.js` | 1689 | `sections/cart-drawer.liquid` |
+| `assets/cart-drawer.js` | 1701 | `sections/cart-drawer.liquid` |
 | `assets/cart-items.js` | 2181 | `sections/cart-drawer.liquid`, `sections/main-cart.liquid` |
 | `assets/consent-strings-af.json` | 685 | _imported by other assets_ |
 | `assets/consent-strings-ar.json` | 947 | _imported by other assets_ |
@@ -87,7 +87,7 @@ Size in bytes (before Shopify's CDN compression) and where each asset is referen
 | `assets/quick-buy.js` | 1642 | `layout/theme.liquid` |
 | `assets/recently-viewed.js` | 2250 | `sections/header.liquid`, `blocks/recently-viewed.liquid` |
 | `assets/show-more.js` | 3120 | `snippets/pagination.liquid` |
-| `assets/soft-nav.js` | 8383 | `layout/theme.liquid` |
+| `assets/soft-nav.js` | 8379 | `layout/theme.liquid` |
 | `assets/sticky-buy.js` | 561 | `snippets/sticky-buy.liquid` |
 | `assets/styleguide.js` | 12560 | `sections/main-styleguide.liquid` |
 | `assets/tracking.js` | 6431 | `layout/theme.liquid` |

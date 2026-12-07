@@ -9,3 +9,8 @@ if [ -n "$staged" ]; then
   # shellcheck disable=SC2086
   out=$(node_modules/.bin/prettier --check $staged 2>&1) || fail "$out" "Liquid is not formatted: run npm run format and add the result"
 fi
+staged=$(git diff --cached --name-only --diff-filter=ACM -- 'assets/*.js' 'scripts/*.mjs' 'scripts/lib/*.mjs')
+if [ -n "$staged" ]; then
+  # shellcheck disable=SC2086
+  out=$(node_modules/.bin/oxlint $staged 2>&1) || fail "$out" "JavaScript lint failed: npm run lint"
+fi

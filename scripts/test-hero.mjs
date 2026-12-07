@@ -87,7 +87,7 @@ try {
       ok(split.buttonHeight >= 44, `${label}: split button is ${split.buttonHeight}px tall`);
       ok(split.imageAlt !== null, `${label}: split image has no alt attribute`);
       const [mx, my, mw, mh] = split.mediaBox;
-      const [cx, cy, cw] = split.contentBox;
+      const [cx, cy] = split.contentBox;
       if (width >= 768) {
         ok(Math.abs(my - cy) < mh && Math.abs(mw - split.heroBox[2] / 2) < 2, `${label}: split is not two equal columns (media ${Math.round(mw)}px of ${Math.round(split.heroBox[2])}px)`);
         const mediaFirst = dir === 'rtl' ? mx > cx : mx < cx;

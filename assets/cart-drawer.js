@@ -23,14 +23,14 @@ class CartDrawer extends HTMLElement {
     });
     document.addEventListener('singi:navigate', () => dialog.close());
     document.addEventListener('singi:cart', (e) => {
-      if (e.detail.item_count != items().querySelector('[data-count]').dataset.count) {
+      if (String(e.detail.item_count) !== items().querySelector('[data-count]').dataset.count) {
         this.#fresh = fetchDocument(`${this.dataset.url}?section_id=${this.dataset.sectionId}`)
           .then((d) => items().replaceChildren(...d.querySelector('cart-items').childNodes), () => {});
       }
     });
     document.addEventListener('singi:cart-add', async () => {
       await this.#fresh;
-      dialog.open || dialog.showModal();
+      if (!dialog.open) dialog.showModal();
     });
   }
 }
