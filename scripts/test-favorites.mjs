@@ -147,6 +147,26 @@ ok(overflow <= 0, `page scrolls horizontally by ${overflow}px at 390px`);
 list = await rows();
 for (const r of list) ok(r.width >= 44 && r.height >= 44, `phone: ${r.title} control is ${Math.round(r.width)}x${Math.round(r.height)}px`);
 
+/* A market with its own path (/en-se): the rows are fetched under that path, a saved product that does not exist is dropped, and a product that is only slow to answer would stay */
+console.log('Market with a path (/en-se)');
+await page.setViewport({ width: 1200, height: 900 });
+await page.evaluate(() => localStorage.setItem('singi-wishlist', JSON.stringify([{ h: 'mock-shell-jacket', v: null }, { h: 'mock-no-such-product', v: null }])));
+await page.goto(`${base}/en-se/cart${preview}`, { waitUntil: 'load', timeout: 60000 });
+const marketRows = await page
+  .waitForFunction(() => document.querySelectorAll('.wishlist-item').length >= 1, { timeout: 20000 })
+  .then(() => true)
+  .catch(() => false);
+ok(marketRows, 'on /en-se/cart the saved product has its row (the rows are fetched with the market path)');
+const market = await page.evaluate(() => ({
+  root: document.querySelector('wishlist-list')?.dataset.root,
+  recent: document.querySelector('recently-viewed')?.dataset.url,
+  saved: JSON.parse(localStorage.getItem('singi-wishlist') || '[]').map((e) => e.h),
+}));
+ok(market.root === '/en-se/', `the wishlist root ends with a slash (${market.root})`);
+ok(market.recent === '/en-se/products/', `the recently viewed address has a slash before products (${market.recent})`);
+ok(market.saved.includes('mock-shell-jacket'), `the existing product stays saved (${market.saved})`);
+ok(!market.saved.includes('mock-no-such-product'), 'a product that does not exist (404) is dropped from the saved list');
+
 await page.evaluate(() => fetch('/cart/clear.js', { method: 'POST' }));
 await browser.close();
 console.log(failures ? `\n${failures} of ${checks} checks failed.` : `\nAll ${checks} checks passed.`);

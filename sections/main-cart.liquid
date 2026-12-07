@@ -134,7 +134,7 @@
       class="wishlist"
       id="favorites"
       data-in-cart="{% for item in cart.items %}{{ item.variant_id }}{% unless forloop.last %},{% endunless %}{% endfor %}"
-      data-root="{{ routes.root_url }}"
+      data-root="{{ routes.root_url | append: '/' | replace: '//', '/' }}"
       data-title="{{ 'wishlist.title' | t }}"
       data-add-url="{{ routes.cart_add_url }}.js"
       data-cart-url="{{ routes.cart_url }}"

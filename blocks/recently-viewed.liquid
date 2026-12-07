@@ -24,7 +24,7 @@
   class="recent"
   data-current="{{ product.handle }}"
   data-limit="{{ s.limit }}"
-  data-url="{{ routes.root_url }}products/"
+  data-url="{{ routes.root_url | append: '/' | replace: '//', '/' }}products/"
   hidden
   {{ block.shopify_attributes }}
 >

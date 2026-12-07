@@ -158,7 +158,7 @@ class WishlistList extends HTMLElement {
       const response = await fetch(`${this.dataset.root}products/${encodeURIComponent(h)}?view=wishlist${query}`).catch(() => null);
       let row = null;
       if (response?.ok) row = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('li.wishlist-item');
-      if (response && !response.ok) write(read().filter((e) => e.h !== h));
+      if (response?.status === 404) write(read().filter((e) => e.h !== h));
       this.#rows.set(key, row);
     }
     return this.#rows.get(key)?.cloneNode(true) ?? null;

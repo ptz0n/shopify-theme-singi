@@ -128,7 +128,7 @@
         class="search__recent"
         data-current="{{ product.handle }}"
         data-limit="4"
-        data-url="{{ routes.root_url }}products/"
+        data-url="{{ routes.root_url | append: '/' | replace: '//', '/' }}products/"
         hidden
       >
         <h2>{{ 'products.recently_viewed' | t }}</h2>

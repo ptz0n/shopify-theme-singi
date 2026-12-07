@@ -36,6 +36,7 @@ If suggestions linger while typing, the field lost its `placeholder` (the CSS ru
 The element must be `display: block` only when not hidden (`.search__recent:not([hidden])`), or the `hidden` attribute stops working and an empty heading shows.
 
 In `npm run dev` the dynamic import crosses origins and can fail (the dev server serves assets from the shop's domain); production serves both from one origin.
+- **Same root_url bug as the favorites list (2026-12-07):** `data-url="{{ routes.root_url }}products/"` was `/en-seproducts/` on a market with a path, so recently viewed was silently empty there. Fixed with the same slash-safe root; `test:favorites` checks the address on `/en-se/cart`.
 
 ## Trade-offs we accept
 
