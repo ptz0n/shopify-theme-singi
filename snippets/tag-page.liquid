@@ -29,7 +29,7 @@
     assign entry_title = entry.title.value | strip
     if entry_title != blank
       assign own_path = collection.url | append: '/' | append: page_path
-      for alternate in entry.alternates.value limit: 24
+      for alternate in entry.hreflang_alternates.value limit: 24
         if alternate.url contains own_path
           echo entry_title | append: '~|~' | append: entry.description.value | append: '~|~' | append: page_path | append: '~|~' | append: entry_handle
           break

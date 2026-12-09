@@ -114,7 +114,7 @@
   with none is neither indexable nor referenced. Shopify's automatic hreflang is turned off for this (decision 032).
 {%- endcomment -%}
 {%- if tag_entry != blank and alternates == blank -%}
-  {%- assign alternates = tag_entry.alternates.value -%}
+  {%- assign alternates = tag_entry.hreflang_alternates.value -%}
 {%- endif -%}
 {%- for alternate in alternates limit: 50 %}
   {%- assign alternate_url = alternate.url | strip -%}

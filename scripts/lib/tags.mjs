@@ -11,7 +11,7 @@
  *     tags         list.single_line_text_field   the tags, as typed (Color:Black) or as slugs (color-black); their order does not matter
  *     title        single_line_text_field   the page title and heading; with it the page is indexable
  *     description  multi_line_text_field    the meta description and the introduction under the heading
- *     alternates   json                      written by `npm run tags -- sync`: the page's address in every language that has this text
+ *     hreflang_alternates   json            written by `npm run tags -- sync`: the page's address in every language that has this text
  *
  * The tag_page entry's handle is the collection's id and the sorted tag slugs joined by hyphens (123456-color-black), which `sync` sets, so the
  * theme reads it with one lookup. A tag `Color:Black` is the group `Color` and the value `Black`; the entry `color` of the type tag labels the group, `color-black` the
@@ -96,8 +96,8 @@ const DEFINITIONS = {
         description: 'The meta description, and the introduction under the heading. Up to about 155 characters.',
       },
       {
-        key: 'alternates',
-        name: 'Alternates',
+        key: 'hreflang_alternates',
+        name: 'Hreflang alternates',
         type: 'json',
         description:
           'Written by npm run tags -- sync, do not edit: the address of this page in every language that has the title translated. Only those pages are indexable, and they are the hreflang of each other.',
@@ -242,12 +242,12 @@ export const syncPages = async ({ apply }) => {
   for (const entry of await listEntries(PAGE_TYPE)) {
     const handle = pageHandle(entry.collection, entry.tags);
     const alternates = await computeAlternates(entry);
-    const current = entry.alternates ? JSON.stringify(JSON.parse(entry.alternates)) : '';
+    const current = entry.hreflang_alternates ? JSON.stringify(JSON.parse(entry.hreflang_alternates)) : '';
     const next = JSON.stringify(alternates);
     if (entry.handle === handle && current === next) continue;
     changes.push({ from: entry.handle, handle, languages: alternates.map((a) => a.hreflang).join(', ') });
     if (apply) {
-      fail(await admin(UPDATE_ENTRY, { id: entry.id, metaobject: { handle, fields: [{ key: 'alternates', value: next }] } }), `sync ${entry.handle}`);
+      fail(await admin(UPDATE_ENTRY, { id: entry.id, metaobject: { handle, fields: [{ key: 'hreflang_alternates', value: next }] } }), `sync ${entry.handle}`);
     }
   }
   return changes;
@@ -290,7 +290,7 @@ export const checkEntries = (tagEntries, pageEntries = []) => {
         handle: e.handle,
         message: `has the handle ${e.handle}, not ${pageHandle(e.collection, e.tags)}: the theme cannot find it (run npm run tags -- sync --apply)`,
       });
-    if (!e.alternates)
+    if (!e.hreflang_alternates)
       findings.push({
         level: 'warn',
         handle: e.handle,

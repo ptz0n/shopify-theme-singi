@@ -20,6 +20,7 @@ The owner's rule: no `singi` prefix on metafields or metaobjects, ever (a mercha
 | metaobject `singi_store` | `store` | the store bar ([048](048-the-store-bar-suggests-another-store-from-the-resolved-country.md)) |
 
 - **The namespace is `custom`** (Shopify's merchant namespace): it needs no app ownership to read from Liquid, it appears in the admin and the theme editor's dynamic sources like the merchant's own metafields, and the rule above leaves no namespace of our own.
+- **The fields of `tag` and `tag_page` were discussed one by one.** `label`, `swatch`, `collection`, `tags`, `title` and `description` stay (plain nouns, Shopify's own words, `swatch` as on products). `alternates` became `hreflang_alternates`, the name of the same data on the other resources. A metaobject field cannot be renamed either, so `migrate:names` adds the new field, copies the values and, with `--delete-old`, removes the old one.
 - **Older decision records keep the names they were written with**; this record is the map from old to new.
 - **A one-time migration**, `npm run migrate:names`: it copies every value to the new key (a metafield cannot be renamed in place), copies `store` entries, verifies that each old value has an equal new one, and only with `--delete-old` removes the old definitions with their values. Run the three `define --apply` commands first (`siblings`, `alternates`, `stores`). The theme is at 0.1.0, so no store but the dev store is expected to have the old names.
 

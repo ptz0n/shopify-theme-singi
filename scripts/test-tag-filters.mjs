@@ -203,7 +203,7 @@ try {
   /* sync: the handle and the addresses, one per language that has the title */
   const synced = Object.fromEntries((await listEntries(PAGE_TYPE)).map((e) => [e.handle, e]));
   const single = synced['all-color-black'];
-  const alternateOf = (entry) => (entry?.alternates ? JSON.parse(entry.alternates) : []);
+  const alternateOf = (entry) => (entry?.hreflang_alternates ? JSON.parse(entry.hreflang_alternates) : []);
   ok(single && pageHandle(null, ['Color:Black']) === 'all-color-black', "the entry's handle is the collection and the sorted tags");
   ok(synced['all-color-black-size-m'], 'the tags of the second entry are sorted in its handle');
   const singleAlternates = alternateOf(single);

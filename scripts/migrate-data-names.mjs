@@ -7,6 +7,8 @@
  *   npm run migrate:names                       plan: what would be copied
  *   npm run migrate:names -- --apply            copy the values and the store entries, then verify the copy
  *   npm run migrate:names -- --delete-old       delete the old definitions (and their values), only if the copy verifies
+ *
+ * It also moves the tag_page field alternates to hreflang_alternates (decision 053).
  */
 import { admin, domain, userErrors } from './lib/admin.mjs';
 
@@ -111,6 +113,53 @@ if (apply) {
   }
 }
 
+/* the tag_page field alternates to hreflang_alternates: a metaobject field cannot be renamed, so the new field is added, the values copied and (with --delete-old) the old field removed */
+const PAGE_TYPE = 'tag_page';
+const PAGE_DEFINITION = 'query($type: String!) { metaobjectDefinitionByType(type: $type) { id fieldDefinitions { key } } }';
+const pageDefinition = (await admin(PAGE_DEFINITION, { type: PAGE_TYPE })).metaobjectDefinitionByType;
+const hasOldField = pageDefinition?.fieldDefinitions.some((f) => f.key === 'alternates');
+const hasNewField = pageDefinition?.fieldDefinitions.some((f) => f.key === 'hreflang_alternates');
+const PAGES = `query { metaobjects(type: "${PAGE_TYPE}", first: 250) { nodes { id handle old: field(key: "alternates") { value } current: field(key: "hreflang_alternates") { value } } } }`;
+const pageValues = async () => (hasOldField ? (await admin(PAGES)).metaobjects.nodes : []);
+console.log(`  ${'TAG PAGE'.padEnd(10)} field alternates: ${hasOldField ? 'present' : 'gone'}, hreflang_alternates: ${hasNewField ? 'present' : 'missing'}`);
+if (apply && hasOldField && !hasNewField) {
+  const payload = await admin(
+    'mutation($id: ID!, $definition: MetaobjectDefinitionUpdateInput!) { metaobjectDefinitionUpdate(id: $id, definition: $definition) { userErrors { message code } } }',
+    {
+      id: pageDefinition.id,
+      definition: {
+        fieldDefinitions: [
+          {
+            create: {
+              key: 'hreflang_alternates',
+              name: 'Hreflang alternates',
+              type: 'json',
+              description:
+                'Written by npm run tags -- sync, do not edit: the address of this page in every language that has the title translated. Only those pages are indexable, and they are the hreflang of each other.',
+            },
+          },
+        ],
+      },
+    },
+  );
+  const errors = payload.metaobjectDefinitionUpdate.userErrors;
+  problems += errors.length;
+  for (const error of errors) console.log(`    error  ${error.message} (${error.code})`);
+}
+if (apply && hasOldField) {
+  for (const node of await pageValues()) {
+    if (!node.old || node.current?.value === node.old.value) continue;
+    const payload = await admin(
+      'mutation($id: ID!, $metaobject: MetaobjectUpdateInput!) { metaobjectUpdate(id: $id, metaobject: $metaobject) { userErrors { message code } } }',
+      { id: node.id, metaobject: { fields: [{ key: 'hreflang_alternates', value: node.old.value }] } },
+    );
+    const errors = payload.metaobjectUpdate.userErrors;
+    problems += errors.length;
+    for (const error of errors) console.log(`    error  ${node.handle}: ${error.message} (${error.code})`);
+    if (!errors.length) copied += 1;
+  }
+}
+
 /* verify: every old value has an equal new one, and every old entry a new one with the same fields */
 let unverified = 0;
 for (const owner of [...new Set(MOVES.map((m) => m[0]))]) {
@@ -123,6 +172,7 @@ for (const owner of [...new Set(MOVES.map((m) => m[0]))]) {
     });
   }
 }
+for (const node of await pageValues()) if (node.old && node.current?.value !== node.old.value) unverified += 1;
 const verifiedEntries = (await admin(ENTRIES, { type: NEW_TYPE }).catch(() => ({ metaobjects: { nodes: [] } }))).metaobjects.nodes;
 for (const old of oldEntries) {
   const entry = verifiedEntries.find((e) => e.handle === old.handle);
@@ -144,6 +194,13 @@ if (deleteOld) {
       const errors = userErrors(await admin(DELETE, { id: definition.id })).join('; ');
       console.log(`  ${errors ? 'error' : 'deleted'}  ${owner} singi.${definition.key}${errors ? ` ${errors}` : ''}`);
     }
+  }
+  if (hasOldField) {
+    const payload = await admin(
+      'mutation($id: ID!, $definition: MetaobjectDefinitionUpdateInput!) { metaobjectDefinitionUpdate(id: $id, definition: $definition) { userErrors { message code } } }',
+      { id: pageDefinition.id, definition: { fieldDefinitions: [{ delete: { key: 'alternates' } }] } },
+    );
+    console.log(`  ${payload.metaobjectDefinitionUpdate.userErrors.length ? 'error' : 'deleted'}  tag_page field alternates`);
   }
   const { metaobjectDefinitionByType: old } = await admin('query($type: String!) { metaobjectDefinitionByType(type: $type) { id } }', { type: OLD_TYPE });
   if (old) {
