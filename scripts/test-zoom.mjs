@@ -27,6 +27,7 @@
  * because the dev server's cross-origin module loads are flaky.
  */
 import { signed } from './lib/crawl-sign.mjs';
+import { open as openPage } from './lib/navigate.mjs';
 const base = (process.env.SINGI_URL || 'http://127.0.0.1:9292').replace(/\/$/, '');
 const off = process.env.SINGI_ZOOM === '0';
 let puppeteer;
@@ -39,7 +40,7 @@ try {
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
-  args: ['--disable-web-security'],
+  args: ['--disable-web-security', '--disable-features=BackForwardCache'],
 }), base);
 let failures = 0;
 let checks = 0;
@@ -129,7 +130,7 @@ try {
   if (off) {
     const page = await browser.newPage();
     await page.setViewport({ width: 1200, height: 900 });
-    await page.goto(`${base}/products/mock-color-images`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(page, `${base}/products/mock-color-images`);
     const g = await page.evaluate(gallery);
     ok(g.count === 0 && !g.dialog && !g.script, `setting off: ${JSON.stringify({ buttons: g.count, dialog: g.dialog, script: g.script })}`);
     console.log('  setting off: nothing rendered');
@@ -137,7 +138,7 @@ try {
     for (const [label, width, height, dir] of [['desktop', 1200, 900, 'ltr'], ['phone', 390, 844, 'ltr'], ['desktop rtl', 1200, 900, 'rtl']]) {
       const page = await browser.newPage();
       await page.setViewport({ width, height, isMobile: width < 600, hasTouch: width < 600 });
-      await page.goto(`${base}/products/mock-color-images`, { waitUntil: 'load', timeout: 60000 });
+      await openPage(page, `${base}/products/mock-color-images`);
       await page.evaluate((value) => { document.documentElement.dir = value; }, dir);
       const g = await page.evaluate(gallery);
       ok(g.count === 12, `${label}: ${g.count} zoom buttons, expected 12`);
@@ -253,7 +254,7 @@ try {
     {
       const page = await browser.newPage();
       await page.setViewport({ width: 1200, height: 900 });
-      await page.goto(`${base}/products/mock-everyday-hoodie`, { waitUntil: 'load', timeout: 60000 });
+      await openPage(page, `${base}/products/mock-everyday-hoodie`);
       const g = await page.evaluate(gallery);
       const aiIndex = g.alts.findIndex((alt) => /\bAI[\s-](?:generated|altered)\b/i.test(alt));
       ok(aiIndex >= 0, `no image of mock-everyday-hoodie has "AI generated" in its description (alts: ${JSON.stringify(g.alts)})`);
@@ -269,7 +270,7 @@ try {
       await page.close();
       const single = await browser.newPage();
       await single.setViewport({ width: 1200, height: 900 });
-      await single.goto(`${base}/products/mock-single-bottle`, { waitUntil: 'load', timeout: 60000 });
+      await openPage(single, `${base}/products/mock-single-bottle`);
       const sg = await single.evaluate(gallery);
       if (sg.count === 1) {
         await open(single, 0);
@@ -286,7 +287,7 @@ try {
       const page = await browser.newPage();
       await page.setViewport({ width: 1200, height: 900 });
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-      await page.goto(`${base}/products/mock-color-images`, { waitUntil: 'load', timeout: 60000 });
+      await openPage(page, `${base}/products/mock-color-images`);
       await open(page, 0);
       await page.keyboard.press('ArrowDown');
       await sleep(120);
@@ -298,7 +299,7 @@ try {
     /* a product with a video: buttons and figures for the images only */
     const page = await browser.newPage();
     await page.setViewport({ width: 1200, height: 900 });
-    await page.goto(`${base}/products/mock-video-gallery`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(page, `${base}/products/mock-video-gallery`);
     const video = await page.evaluate(gallery);
     ok(video.count === 3 && video.inVideo === 0, `video product: ${video.count} buttons, ${video.inVideo} on a video, expected 3 and 0`);
     ok(video.names.every((n, i) => n === `Zoom image ${i + 1} of 3`), `video product: names are ${JSON.stringify(video.names)}`);

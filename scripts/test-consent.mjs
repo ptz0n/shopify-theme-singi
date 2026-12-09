@@ -30,6 +30,7 @@ try {
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
+    args: ['--disable-features=BackForwardCache'],
   /* No --disable-web-security here (the other tests use it): with it a module import that a real browser blocks as cross-origin on the dev server goes unnoticed, which is how this dialog once failed to run. */
 }), base);
 let failures = 0;

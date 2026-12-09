@@ -18,6 +18,7 @@
  * Env and setup as for npm run test:media.
  */
 import { signed } from './lib/crawl-sign.mjs';
+import { open as openPage } from './lib/navigate.mjs';
 const base = (process.env.SINGI_URL || 'http://127.0.0.1:9292').replace(/\/$/, '');
 let puppeteer;
 try {
@@ -29,7 +30,7 @@ try {
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
-  args: ['--disable-web-security'],
+  args: ['--disable-web-security', '--disable-features=BackForwardCache'],
 }), base);
 let failures = 0;
 let checks = 0;
@@ -64,7 +65,7 @@ try {
   await page.setViewport({ width: 1200, height: 900 });
 
   for (const c of CASES) {
-    await page.goto(`${base}/products/${c.handle}`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(page, `${base}/products/${c.handle}`);
     const g = await page.evaluate(gallery);
     if (c.expect) {
       ok(g && has(g.src, c.expect), `${c.handle}: the product page shows the "${c.expect}" placeholder (${g?.src?.slice(-60)})`);
@@ -75,7 +76,7 @@ try {
   }
   console.log('  product pages: precedence');
 
-  await page.goto(`${base}/collections/mock-edge-cases`, { waitUntil: 'load', timeout: 60000 });
+  await openPage(page, `${base}/collections/mock-edge-cases`);
   for (const c of CASES) {
     const k = await page.evaluate(card, c.handle);
     if (!k) { ok(false, `${c.handle}: the card is not on the collection page (are the mock products created?)`); continue; }
@@ -88,7 +89,7 @@ try {
     const fresh = signed(await browser.createBrowserContext(), base);
     const tab = await fresh.newPage();
     await tab.setViewport({ width: 1200, height: 900 });
-    await tab.goto(`${base}/products/mock-no-image-vendor`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(tab, `${base}/products/mock-no-image-vendor`);
     await tab.evaluate(() => document.querySelector('form[data-add-to-cart] [type=submit]').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await tab.click('form[data-add-to-cart] [type=submit]');
     await tab.waitForFunction(() => document.querySelector('dialog.cart-drawer')?.open && document.querySelector('.cart-drawer__item'), { timeout: 20000 }).catch(() => {});
@@ -102,7 +103,7 @@ try {
   for (const [label, width, dir] of [['phone', 360, 'ltr'], ['phone rtl', 360, 'rtl']]) {
     const p = await browser.newPage();
     await p.setViewport({ width, height: 800, isMobile: true, hasTouch: true });
-    await p.goto(`${base}/collections/mock-edge-cases`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(p, `${base}/collections/mock-edge-cases`);
     await p.evaluate((d) => { document.documentElement.dir = d; }, dir);
     const overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     ok(overflow <= 0, `${label}: sideways overflow ${overflow}`);

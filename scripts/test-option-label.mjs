@@ -25,7 +25,7 @@ try {
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
-  args: ['--disable-web-security'],
+  args: ['--disable-web-security', '--disable-features=BackForwardCache'],
 }), base);
 let failures = 0;
 let checks = 0;

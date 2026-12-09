@@ -18,6 +18,7 @@
  * Env and setup as for npm run test:media.
  */
 import { signed } from './lib/crawl-sign.mjs';
+import { open as openPage } from './lib/navigate.mjs';
 const base = (process.env.SINGI_URL || 'http://127.0.0.1:9292').replace(/\/$/, '');
 let puppeteer;
 try {
@@ -29,6 +30,7 @@ try {
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
+    args: ['--disable-features=BackForwardCache'],
 }), base);
 let failures = 0;
 let checks = 0;
@@ -50,7 +52,7 @@ try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1200, height: 900 });
   const visit = async (path) => {
-    await page.goto(`${base}${path}`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(page, `${base}${path}`);
     return page.evaluate(media);
   };
 
@@ -95,7 +97,7 @@ try {
   const phone = await browser.newPage();
   await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
   for (const [path, selector, kind] of [['/products/mock-video-gallery', 'a.embed', 'YouTube facade'], ['/products/mock-card-video', '.product__media video', 'hosted video']]) {
-    await phone.goto(`${base}${path}`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(phone, `${base}${path}`);
     const fit = await phone.evaluate((sel) => {
       const el = document.querySelector(sel);
       if (!el) return null;

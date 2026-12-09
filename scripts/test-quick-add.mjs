@@ -34,7 +34,7 @@ const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
   /* The dev server serves the page from 127.0.0.1 but the import map points utils.js at the shop's own domain, and that cross-origin module load sometimes fails (CORS) there, which stops every module that imports it. In production both share one origin. Web security is off for this test only, so the script's behavior can be tested. */
-  args: ['--disable-web-security'],
+  args: ['--disable-web-security', '--disable-features=BackForwardCache'],
 }), base);
 let failures = 0;
 let checks = 0;

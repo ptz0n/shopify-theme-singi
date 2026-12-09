@@ -17,6 +17,7 @@
  * Env and setup as for npm run test:media.
  */
 import { signed } from './lib/crawl-sign.mjs';
+import { open as openPage } from './lib/navigate.mjs';
 const base = (process.env.SINGI_URL || 'http://127.0.0.1:9292').replace(/\/$/, '');
 let puppeteer;
 try {
@@ -28,7 +29,7 @@ try {
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
-  args: ['--disable-web-security'],
+  args: ['--disable-web-security', '--disable-features=BackForwardCache'],
 }), base);
 let failures = 0;
 let checks = 0;
@@ -68,7 +69,7 @@ try {
     await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: scheme }]);
     const texts = {};
     for (const handle of ['mock-new-arrivals', 'mock-edge-cases']) {
-      await page.goto(`${base}/collections/${handle}`, { waitUntil: 'load', timeout: 60000 });
+      await openPage(page, `${base}/collections/${handle}`);
       Object.assign(texts, await cardsOf(page));
     }
     const only = (slug) => texts[slug] ?? [];
@@ -105,7 +106,7 @@ try {
     'mock-single-bottle': [],
   };
   for (const [slug, list] of Object.entries(expected)) {
-    await page.goto(`${base}/products/${slug}`, { waitUntil: 'load', timeout: 60000 });
+    await openPage(page, `${base}/products/${slug}`);
     const found = await pageBadges(page);
     ok(JSON.stringify(found.map((b) => b.text)) === JSON.stringify(list), `product page ${slug}: badges ${JSON.stringify(list)} (found ${JSON.stringify(found.map((b) => b.text))})`);
     ok(found.every((b) => contrast(b.bg, b.color) >= 4.5), `product page ${slug}: every badge has contrast of at least 4.5:1`);
@@ -113,24 +114,24 @@ try {
     if (found.length) ok(found[0].inFirst && found[0].h === 24 && found[0].top >= 8 && found[0].top <= 16 && found[0].start >= 8 && found[0].start <= 16, `product page ${slug}: the first badge sits in the first image's top start corner, as on a card (${JSON.stringify(found[0])})`);
   }
   /* on the product page each badge links to the products with its tag, nofollow; a card's badge is not a link */
-  await page.goto(`${base}/products/mock-card-video`, { waitUntil: 'load', timeout: 60000 });
+  await openPage(page, `${base}/products/mock-card-video`);
   const links = await page.evaluate(() => [...document.querySelectorAll('.product__badges a.badge-label')].map((a) => { const hit = getComputedStyle(a, '::after'); return { text: a.textContent.trim(), href: new URL(a.href).pathname, rel: a.getAttribute('rel'), hit: Math.round(parseFloat(hit.height)) }; }));
   ok(JSON.stringify(links.map((l) => [l.text, l.href, l.rel])) === JSON.stringify([['Under 500 g', '/collections/all/badge-mock-ultralight', 'nofollow'], ['New', '/collections/all/new', 'nofollow']]), `product page: each badge is a nofollow link to /collections/all/<its tag>, the tag new before badge-new (${JSON.stringify(links)})`);
   ok(links.every((l) => l.hit >= 44), `product page: each badge link has a target of at least 44px (${links.map((l) => l.hit)})`);
   const clicked = await page.evaluate(() => { const a = document.querySelector('.product__badges a.badge-label'); const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; });
   ok(clicked, 'product page: a click on a badge reaches the link, not the zoom button under it');
   const target = new URL(links[0]?.href ?? '/', base).pathname;
-  await page.goto(`${base}${target}`, { waitUntil: 'load', timeout: 60000 });
+  await openPage(page, `${base}${target}`);
   const listed = await page.evaluate(() => [...document.querySelectorAll('.product-grid .product-card a')].map((a) => a.getAttribute('href').split('/').pop().split('?')[0]));
   ok(JSON.stringify([...listed].sort()) === JSON.stringify(['mock-card-video', 'mock-high-price']), `the badge's link lists the products with that tag (${JSON.stringify(listed)})`);
-  const cardLinks = await (async () => { await page.goto(`${base}/collections/mock-edge-cases`, { waitUntil: 'load', timeout: 60000 }); return page.evaluate(() => document.querySelectorAll('.product-card .product-card__badge--custom[href], .product-card a.product-card__badge').length); })();
+  const cardLinks = await (async () => { await openPage(page, `${base}/collections/mock-edge-cases`); return page.evaluate(() => document.querySelectorAll('.product-card .product-card__badge--custom[href], .product-card a.product-card__badge').length); })();
   ok(cardLinks === 0, 'a card badge is not a link');
   await page.close();
 
   /* a phone and right to left */
   const phone = await browser.newPage();
   await phone.setViewport({ width: 390, height: 800, isMobile: true });
-  await phone.goto(`${base}/collections/mock-edge-cases`, { waitUntil: 'load', timeout: 60000 });
+  await openPage(phone, `${base}/collections/mock-edge-cases`);
   const small = await cardsOf(phone);
   ok(small['mock-3d-model']?.length === 1 && small['mock-3d-model'][0].top >= 8 && small['mock-3d-model'][0].start >= 8, `phone: the badge keeps its corner (${JSON.stringify(small['mock-3d-model'])})`);
   ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: no horizontal scroll');

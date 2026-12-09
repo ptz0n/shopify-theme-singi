@@ -43,13 +43,18 @@ const preview = process.env.SINGI_THEME_ID ? `?preview_theme_id=${process.env.SI
 const browser = signed(await puppeteer.launch({
   executablePath: process.env.SINGI_CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless: true,
+    args: ['--disable-features=BackForwardCache'],
 }), base);
-const page = await browser.newPage();
-await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true });
 
 let failures = 0;
 for (const path of PAGES) {
-  await page.goto(`${base}${path}${preview}`, { waitUntil: 'load' }).catch((error) => console.log(`       (${path}: ${error.message})`));
+  /* A new page for each URL: the checks load every image of a gallery eagerly, and the page after such a page took 38 s to run its checks when the same page object was reused (3 s in a new one). */
+  const page = await browser.newPage();
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true });
+  /* DOMContentLoaded and then a bounded wait for the load event: a page with an embed (mock-mixed-ratios) never fires it, and the 30 second default timeout of goto was
+     spent on that page every run while the test passed. The checks below wait for what they need themselves. */
+  await page.goto(`${base}${path}${preview}`, { waitUntil: 'domcontentloaded' }).catch((error) => console.log(`       (${path}: ${error.message})`));
+  await page.waitForFunction(() => document.readyState === 'complete', { timeout: 5000 }).catch(() => {});
   if (page.url().includes('/password')) {
     if (!process.env.SINGI_PASSWORD) {
       console.error('The store is password protected. Set SINGI_PASSWORD.');
@@ -61,10 +66,20 @@ for (const path of PAGES) {
     await page.goto(`${base}${path}${preview}`, { waitUntil: 'load' });
   }
   await new Promise((resolve) => setTimeout(resolve, 800)); /* let lazy images and the deferred modules settle; embeds never go network idle */
-  const result = await page.evaluate(script);
+  /* a page that navigates once more after DOMContentLoaded (the dev server's live reload, a late redirect) destroys the context: wait for the new document and run again */
+  let result;
+  for (let attempt = 0; attempt < 3 && !result; attempt += 1) {
+    result = await page.evaluate(script).catch(async (error) => {
+      if (!/context was destroyed|navigation/i.test(error.message) || attempt === 2) throw error;
+      await page.waitForFunction(() => document.readyState === 'complete', { timeout: 15000 }).catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      return null;
+    });
+  }
   failures += result.failed.length;
   console.log(`${result.failed.length ? 'FAIL' : 'ok  '} ${path}  ${result.passed} passed${result.failed.length ? `, ${result.failed.length} failed` : ''}`);
   for (const message of result.failed) console.log(`       - ${message}`);
+  await page.close();
 }
 await browser.close();
 process.exit(failures ? 1 : 0);
